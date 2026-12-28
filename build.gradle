@@ -64,8 +64,7 @@ renamer.classes(tasks.named('jar', Jar)) {
     mappings renamer.mixin.generatedMappings
 }
 
+def projectLauncher = javaToolchains.launcherFor(java.toolchain)
 tasks.named('renameJar') {
-    javaLauncher.set(javaToolchains.launcherFor {
-        languageVersion = JavaLanguageVersion.of(17)
-    })
+    javaLauncher.set(projectLauncher)
 }
