@@ -11,6 +11,7 @@
 .mtj.tmp/
 
 # Package Files #
+!CauldronUpgrade-1.21.1-1.0.0.jar
 *.jar
 !gradle/wrapper/gradle-wrapper.jar
 *.war
