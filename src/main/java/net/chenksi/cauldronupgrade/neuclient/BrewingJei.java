@@ -83,11 +83,11 @@ public final class BrewingJei implements IModPlugin {
         }
         public void draw(Page page,IRecipeSlotsView slots,GuiGraphicsExtractor g,double x,double y){
             var font=Minecraft.getInstance().font;
-            g.text(font,Component.translatable("cauldron_upgrade.kettle.order"),2,1,0x474047,false);
+            g.text(font,Component.translatable("cauldron_upgrade.kettle.order"),2,1,0xff474047,false);
             for(int i=0;i<COUNT&&i+page.first<page.brew.inputs().size();i++)
-                g.text(font,""+(i+1+page.first),6+i%6*28,12+i/6*26,0x74532b,false);
-            g.text(font,"+",23,111,0x444444,false);
-            g.text(font,"5 s →",82,111,0x444444,false);
+                g.text(font,""+(i+1+page.first),6+i%6*28,12+i/6*26,0xff74532b,false);
+            g.text(font,"+",23,111,0xff444444,false);
+            g.text(font,"5 s →",82,111,0xff444444,false);
             g.fill(2,96,166,97,0x88696059);
         }
     }

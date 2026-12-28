@@ -7,7 +7,6 @@ import java.util.*;
 import java.util.function.Consumer;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -58,11 +57,8 @@ public final class EditorNetwork {
     @SubscribeEvent public static void register(RegisterPayloadHandlersEvent event){
         var registrar=event.registrar("1");
         registrar.playToClient(Access.ID,Access.CODEC,(a,ctx)->ctx.enqueueWork(()->{Studio.clientEnabled=a.enabled();}));
-        registrar.playBidirectional(Frame.ID,Frame.CODEC,(f,ctx)->{
-            if(ctx.flow()==PacketFlow.SERVERBOUND)ctx.enqueueWork(()->{
-                if(ctx.player() instanceof ServerPlayer p)receive(p,f);
-            });
-            else ctx.enqueueWork(()->EditorClient.receive(f));
-        });
+        registrar.playBidirectional(Frame.ID,Frame.CODEC,
+            (f,ctx)->ctx.enqueueWork(()->{if(ctx.player() instanceof ServerPlayer p)receive(p,f);}),
+            (f,ctx)->ctx.enqueueWork(()->EditorClient.receive(f)));
     }
 }

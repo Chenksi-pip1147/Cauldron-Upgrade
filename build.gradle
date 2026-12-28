@@ -11,6 +11,10 @@ neoForge {
     runs {
         client { client() }
         server { server() }
+        data {
+            clientData()
+            programArguments.addAll '--mod', 'cauldron_upgrade', '--all', '--output', file('build/generated/data').getAbsolutePath(), '--existing', file('src/main/resources').getAbsolutePath()
+        }
     }
     mods {
         cauldron_upgrade { sourceSet sourceSets.main }

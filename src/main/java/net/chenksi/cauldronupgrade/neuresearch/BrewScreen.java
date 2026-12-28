@@ -142,7 +142,12 @@ final class BrewScreen extends Screen implements MenuAccess<BrewMenu> {
         var box=new EditBox(font,xx,yy,ww,17,Component.literal(label));
         box.setHint(Component.literal(label).withColor(0x829aa8));box.setMaxLength(length);
 
-        box.setValue(value);box.setResponder(v->{notice="";change.accept(v);});
+        box.setValue(value);
+        var accepted=new String[]{value};
+        box.setResponder(v->{
+            if(length<=10&&!v.matches("[0-9]*")){box.setValue(accepted[0]);return;}
+            accepted[0]=v;notice="";change.accept(v);
+        });
         addRenderableWidget(box);return box;
     }
     private String display(String id,boolean effect){

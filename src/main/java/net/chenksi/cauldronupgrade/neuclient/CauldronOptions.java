@@ -49,7 +49,7 @@ public final class CauldronOptions extends Screen {
             &&Integer.parseInt(draft[1])>Integer.parseInt(draft[2]);
         for(int i=0;i<fields.length;i++){
             boolean error=i!=2&&draft[i].isEmpty()||inverted&&(i==1||i==2);
-            fields[i].setTextColor(error?0xff7777:0xffffff);
+            fields[i].setTextColor(error?0xffff7777:0xffffffff);
         }
         done.active=values()!=null;
     }
@@ -75,7 +75,10 @@ public final class CauldronOptions extends Screen {
             box.setValue(draft[i]);
             if(i==2)box.setHint(text("fixed").withColor(0x91a6b5));
             box.setTooltip(Tooltip.create(text(FIELDS[i]+".tooltip")));
-            box.setResponder(value->{draft[index]=value;validateDraft();});
+            box.setResponder(value->{
+                if(!CauldronRules.editable(value)){box.setValue(draft[index]);return;}
+                draft[index]=value;validateDraft();
+            });
             fields[i]=addRenderableWidget(box);
         }
         addRenderableWidget(Button.builder(toggle("iron",iron),b->{
@@ -98,8 +101,8 @@ public final class CauldronOptions extends Screen {
     @Override public void extractRenderState(GuiGraphicsExtractor g){
         int mx=g.mouseX(),my=g.mouseY();
         super.extractRenderState(g);
-        g.centeredText(font,title,width/2,y-17,0xffffff);
-        int color=0xffffff;
+        g.centeredText(font,title,width/2,y-17,0xffffffff);
+        int color=0xffffffff;
         for(int i=0;i<FIELDS.length;i++){
             int top=y+25+i*22;
             g.text(font,text(FIELDS[i]),x+10,top+5,color);
@@ -108,7 +111,7 @@ public final class CauldronOptions extends Screen {
                 g.setTooltipForNextFrame(text(FIELDS[i]+".tooltip"),mx,my);
         }
         boolean invalid=!done.active;
-        g.centeredText(font,text(invalid?"range":"restart"),width/2,y+141,invalid?0xff7777:0xffcc76);
+        g.centeredText(font,text(invalid?"range":"restart"),width/2,y+141,invalid?0xffff7777:0xffffcc76);
     }
     @Override public void onClose(){minecraft.gui.setScreen(parent);}
 }
