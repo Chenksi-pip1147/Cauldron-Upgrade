@@ -14,7 +14,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.*;
 import net.neoforged.neoforge.network.PacketDistributor;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 import static java.lang.Math.*;
 import static net.chenksi.cauldronupgrade.neuresearch.BrewStore.*;
 
@@ -362,8 +362,8 @@ final class BrewScreen extends Screen implements MenuAccess<BrewMenu> {
     @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event){
         int key=event.key(),mods=event.modifiers();
         if(confirmed==null&&draft&&!waiting){
-            if(!picker&&event.hasControlDown()&&key==GLFW.GLFW_KEY_S){save();return true;}
-            if(picker&&key==GLFW.GLFW_KEY_ENTER){insert();return true;}
+            if(!picker&&event.hasControlDown()&&key==InputConstants.KEY_S){save();return true;}
+            if(picker&&key==InputConstants.KEY_RETURN){insert();return true;}
         }
         return super.keyPressed(event);
     }

@@ -13,7 +13,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.*;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 import static java.lang.Math.*;
 
 /** A GUI layer preserves the menu, draft, scroll position. */
@@ -208,7 +208,7 @@ final class StackPicker extends Screen {
     }
     @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event){
         int key=event.key(),mods=event.modifiers();
-        if((key==GLFW.GLFW_KEY_ENTER||key==GLFW.GLFW_KEY_KP_ENTER)&&!(getFocused() instanceof MultiLineEditBox)){
+        if((key==InputConstants.KEY_RETURN||key==InputConstants.KEY_NUMPADENTER)&&!(getFocused() instanceof MultiLineEditBox)){
             if(!bag&&found.size()==1&&selected.isEmpty())choose(new ItemStack(found.getFirst().item),-1);
             else confirm();
             return true;
