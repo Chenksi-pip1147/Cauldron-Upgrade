@@ -20,7 +20,7 @@ final class BrewStore {
     record Effect(String id,int duration,int amplifier){}
     record Part(String id,JsonObject components){
         JsonElement json(){
-            if(components.isEmpty())return new JsonPrimitive(id);
+            if(components.size()==0)return new JsonPrimitive(id);
             var value=new JsonObject();
             value.addProperty("id",id);value.add("components",components);
             return value;

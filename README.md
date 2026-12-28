@@ -90,7 +90,7 @@ In a release build, the editor saves changes to `datapacks/cauldron_upgrade_reci
 
 Create a JSON file at `data/<namespace>/recipes/cauldron_brewing/<name>.json`.
 
-- `ingredients` lists the items in the order they must enter the cauldron. Use an item ID or an object with `id` and `components`. Repeat an item ID for each separate addition.
+- `ingredients` lists the items in the order they must enter the cauldron. Use an item ID or an object with `id` and `components`. Repeat an item ID for each separate addition. On 1.20.1, `components` accepts an `nbt` field in SNBT format, for example `{"id":"minecraft:stick","components":{"nbt":"{CustomModelData:42}"}}`.
 - `blaze_powder` specifies how much blaze powder the rod consumes, from 0 to 9.
 - `result.effects` can contain multiple effects. Each effect’s `duration` is measured in game ticks and defaults to 1 tick. An `amplifier` of 0 gives level I, 1 gives level II, and so on.
 
@@ -111,15 +111,15 @@ Use JDK 17 and run the appropriate command from the standalone project’s root 
 
 | Platform | Command |
 | --- | --- |
-| Windows | `gradlew.bat build` |
-| Linux or macOS | `sh gradlew build` |
+| Windows | `gradlew.bat build renameJar` |
+| Linux or macOS | `sh gradlew build renameJar` |
 
 The first build downloads Gradle, Forge, and the required build dependencies. The resulting JAR is in `build/libs/`.
 
 If you already have the Jade and JEI API JARs locally, you can pass their paths to Gradle. Replace the example paths with your own.
 
 ```bat
-gradlew.bat build -PjadeJar="D:/libs/Jade-1.20.1-Forge-11.13.4.jar" -PjeiJar="D:/libs/jei-1.20.1-forge-15.75.0.244.jar"
+gradlew.bat build renameJar -PjadeJar="D:/libs/Jade-1.20.1-Forge-11.13.4.jar" -PjeiJar="D:/libs/jei-1.20.1-forge-15.75.0.244.jar"
 ```
 
 Both dependencies are used only at compile time and are excluded from the final JAR.

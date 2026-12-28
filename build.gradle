@@ -11,7 +11,12 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 minecraft {
     mappings channel: 'official', version: '1.20.1'
     runs {
+        configureEach { args '--mixin.config=cauldron_upgrade.mixins.json' }
         register('client') {}
+        register('data') {
+            workingDir = layout.projectDirectory.dir('run-data')
+            args '--mod','cauldron_upgrade','--all','--output',layout.buildDirectory.dir('generated/data').get(),'--existing',layout.projectDirectory.dir('src/main/resources')
+        }
         register('server') { args '--nogui' }
     }
 }

@@ -47,12 +47,12 @@
 单人存档所有者或具有 2 级及以上命令权限的玩家输入 `/srldev` 开启编辑权限，再次输入可关闭。未开启时物品提示显示红色“不可使用”。重新登录后需要重新开启。正常炼药无需编辑权限。
 
 1. 在创造模式物品栏获取编辑器，也可用 `/give @s cauldron_upgrade:potion_recipe_editor`。手持编辑器右键打开。
-2. 新增、修改或删除配方。可搜索物品或从背包选取样本。搜索默认忽略NBT 标签，背包默认携带，可手动切换和编辑。匹配时只检查已填写的组件。
+2. 新增、修改或删除配方。可搜索物品或从背包选取样本。搜索默认忽略 NBT 标签，背包默认携带，可手动切换和编辑。匹配时只检查已填写的组件。
 3. 保存后执行 `/srlreload` 使修改生效。编辑器会把已保存、未重载的操作列为待加载内容。
 
 发行版把编辑器修改写入当前存档的 `datapacks/cauldron_upgrade_recipes/`，不会改写 JAR。开发环境仅在检测到独立工程标记 `cauldron_upgrade.project` 时才直接编辑工程资源。
 
-手写数据包可在 `data/<命名空间>/recipes/cauldron_brewing/<名称>.json` 添加配方。材料按数组顺序匹配，可写物品 ID，也可写带 `id` 和 `components` 的对象。结果可包含多个效果，`duration` 单位为游戏刻，省略时为 1，`amplifier` 从 0 开始，`blaze_powder` 的范围为 0 到 9。
+手写数据包可在 `data/<命名空间>/recipes/cauldron_brewing/<名称>.json` 添加配方。材料按数组顺序匹配，可写物品 ID，也可写带 `id` 和 `components` 的对象。在 1.20.1 中，`components` 使用 `nbt` 字段填写 SNBT，例如 `{"id":"minecraft:stick","components":{"nbt":"{CustomModelData:42}"}}`。结果可包含多个效果，`duration` 单位为游戏刻，省略时为 1，`amplifier` 从 0 开始，`blaze_powder` 的范围为 0 到 9。
 
 ```json
 {
@@ -65,7 +65,7 @@
 
 ## 从源码构建
 
-使用 JDK 17，在独立工程根目录执行 `gradlew.bat build`（Linux 或 macOS 运行 `sh gradlew build`）。首次运行需要下载 Gradle、Forge 与编译依赖。产物位于 `build/libs/`。
+使用 JDK 17，在独立工程根目录执行 `gradlew.bat build renameJar`（Linux 或 macOS 运行 `sh gradlew build renameJar`）。首次运行需要下载 Gradle、Forge 与编译依赖。产物位于 `build/libs/`。
 
-如需使用本机已有编译依赖，可运行 `gradlew.bat build -PjadeJar="D:/libs/Jade-1.20.1-Forge-11.13.4.jar" -PjeiJar="D:/libs/jei-1.20.1-forge-15.75.0.244.jar"`，将路径替换为自己的文件路径。这两个依赖均只用于编译，不会打包进成品。
+如需使用本机已有编译依赖，可运行 `gradlew.bat build renameJar -PjadeJar="D:/libs/Jade-1.20.1-Forge-11.13.4.jar" -PjeiJar="D:/libs/jei-1.20.1-forge-15.75.0.244.jar"`，将路径替换为自己的文件路径。这两个依赖均只用于编译，不会打包进成品。
 

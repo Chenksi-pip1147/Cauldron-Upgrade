@@ -267,9 +267,9 @@ final class BrewScreen extends Screen implements MenuAccess<BrewMenu> {
         else{
             var ingredient=items.get(i);
             ItemStack sample=rule(ingredient).example();
-            label=(ingredient.components().isEmpty()?"":"◆ ")+sample.getHoverName().getString();
+            label=(ingredient.components().size()==0?"":"◆ ")+sample.getHoverName().getString();
             g.renderItem(sample,x+26,yy+4);
-            if(!ingredient.components().isEmpty()&&mx>=x&&mx<x+size&&my>=yy&&my<yy+24)
+            if(ingredient.components().size()!=0&&mx>=x&&mx<x+size&&my>=yy&&my<yy+24)
                 setTooltipForNextRenderPass(Component.literal(ingredient.components().toString()));
         }
         text(label,x+47,yy+3,size-50,WHITE);

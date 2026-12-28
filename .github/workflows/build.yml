@@ -43,6 +43,9 @@ jobs:
                   assert mixins['package'].replace('.', '/') + '/' + mixin + '.class' in z.namelist()
               assert 'data/cauldron_upgrade/recipes/cauldron_brewing/strength.json' in z.namelist()
           PY
+      - name: Check the mod in the loader's data generator
+        run: |
+          xvfb-run -a ./gradlew --no-daemon --no-scan --max-workers=2 -Dorg.gradle.jvmargs=-Xmx3G runData
       - uses: actions/upload-artifact@v4
         with:
           name: CauldronUpgrade-1.20.1-Forge
