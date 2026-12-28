@@ -1,15 +1,12 @@
-modLoader="javafml"
-loaderVersion="[4,)"
 license="MIT"
 
 [[mods]]
 modId="cauldron_upgrade"
 version="1.0.0"
-displayName="炼药锅升级"
+displayName="Cauldron Upgrade"
 authors="Chenksi"
 description='''
-为炼药锅加入药水、染色水、搅拌炼制、流体和配方编辑功能。
-安装后自动生效。与共鸣之心不兼容，请只安装其中一个。
+Cauldron Upgrade brings cauldrons to life! Brew custom potions, craft tipped arrows, mix dyes, color leather armor, and collect potion fluids. Includes an in-game recipe editor, configurable mechanics, and JEI and Jade support.
 '''
 
 [[mixins]]
@@ -18,14 +15,14 @@ config="cauldron_upgrade.mixins.json"
 [[dependencies.cauldron_upgrade]]
 modId="neoforge"
 type="required"
-versionRange="[21.1.216,21.2)"
+versionRange="[26.4.0.34-beta,26.4.1)"
 ordering="NONE"
 side="BOTH"
 
 [[dependencies.cauldron_upgrade]]
 modId="minecraft"
 type="required"
-versionRange="[1.21.1]"
+versionRange="[26.4]"
 ordering="NONE"
 side="BOTH"
 
@@ -33,6 +30,6 @@ side="BOTH"
 modId="soul_resonance"
 type="incompatible"
 versionRange="[0,)"
-reason="炼药锅升级与共鸣之心都修改了炼药锅，请只安装其中一个。"
+reason="Cauldron Upgrade and Soul Resonance both modify cauldrons. Install only one of these mods."
 ordering="NONE"
 side="BOTH"

@@ -6,13 +6,14 @@ import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.player.PlayerModel;
 
 @Mixin(value=PlayerModel.class,priority=750)
 public abstract class StirringArm {
-    @Inject(method="setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V",at=@At("TAIL"))
-    private void cu$stirringArm(LivingEntity actor,float walk,float speed,float age,float yaw,float pitch,CallbackInfo ci){
-        if(age>0&&actor instanceof Player player)
-            StirView.pose((PlayerModel<?>)(Object)this,player,age-player.tickCount);
+    @Inject(method="setupAnim(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)V",at=@At("TAIL"))
+    private void cu$stirringArm(net.minecraft.client.renderer.entity.state.AvatarRenderState state,CallbackInfo ci){
+        var world=net.minecraft.client.Minecraft.getInstance().level;
+        if(world!=null&&world.getEntity(state.id) instanceof Player player)
+            StirView.pose((PlayerModel)(Object)this,player,state.ageInTicks-player.tickCount);
     }
 }

@@ -5,7 +5,7 @@ import net.chenksi.cauldronupgrade.neucauldron.*;
 import net.chenksi.cauldronupgrade.neuitem.PotionRecipeEditorItem;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.alchemy.*;
 import net.neoforged.fml.ModContainer;
@@ -17,10 +17,10 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 @Mod(CauldronUpgrade.ID)
 public final class CauldronUpgrade {
     public static final String ID="cauldron_upgrade";
-    public static ResourceLocation id(String path){return ResourceLocation.fromNamespaceAndPath(ID,path);}
+    public static Identifier id(String path){return Identifier.fromNamespaceAndPath(ID,path);}
 
     public CauldronUpgrade(IEventBus bus,ModContainer container){
-        container.registerConfig(ModConfig.Type.COMMON,CauldronConfig.SPEC,"cauldron_upgrade-common.toml");
+        container.registerConfig(ModConfig.Type.LOCAL,CauldronConfig.SPEC,"cauldron_upgrade-common.toml");
         bus.addListener(CauldronUpgrade::tab);
     }
     private static void tab(RegisterEvent event){

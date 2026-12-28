@@ -1,0 +1,48 @@
+name: Build 26.4-NeoForge
+
+on:
+  push:
+    branches: ['26.4-NeoForge']
+  pull_request:
+    branches: ['26.4-NeoForge']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Build and check distributable
+        run: |
+          ./gradlew --no-daemon --no-scan --max-workers=2 -Dorg.gradle.jvmargs=-Xmx3G build
+          python3 - <<'PY'
+          from pathlib import Path
+          import json, tomllib, zipfile
+          jar, = Path('build/libs').glob('CauldronUpgrade-26.4-[0-9]*[0-9].jar')
+          with zipfile.ZipFile(jar) as z:
+              meta = tomllib.loads(z.read('META-INF/neoforge.mods.toml').decode('ascii'))
+              assert meta['mods'][0]['modId'] == 'cauldron_upgrade'
+              assert 'net/chenksi/cauldronupgrade/CauldronUpgrade.class' in z.namelist()
+              for path in z.namelist():
+                  if path.endswith(('.json', '.mcmeta')):
+                      json.loads(z.read(path))
+              mixins = json.loads(z.read('cauldron_upgrade.mixins.json'))
+              for mixin in mixins['mixins'] + mixins['client']:
+                  assert mixins['package'].replace('.', '/') + '/' + mixin + '.class' in z.namelist()
+              assert 'data/cauldron_upgrade/recipe/cauldron_brewing/strength.json' in z.namelist()
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CauldronUpgrade-26.4-NeoForge
+          path: build/libs/CauldronUpgrade-26.4-[0-9]*[0-9].jar
+          if-no-files-found: error
+          retention-days: 30

@@ -3,7 +3,7 @@ package net.chenksi.cauldronupgrade.neuclient;
 import java.util.*;
 import net.chenksi.cauldronupgrade.neucauldron.CauldronRules;
 import net.chenksi.cauldronupgrade.config.CauldronConfig;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.*;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.*;
@@ -55,8 +55,8 @@ public final class CauldronOptions extends Screen {
     }
     private void changeAll(){
         if(all){all=false;rebuildWidgets();return;}
-        minecraft.setScreen(new net.minecraft.client.gui.screens.ConfirmScreen(yes->{
-            all=yes;minecraft.setScreen(this);
+        minecraft.gui.setScreen(new net.minecraft.client.gui.screens.ConfirmScreen(yes->{
+            all=yes;minecraft.gui.setScreen(this);
         },text("warning"),text("warningText")));
     }
     @Override protected void init(){
@@ -65,13 +65,13 @@ public final class CauldronOptions extends Screen {
             .bounds(x+8,y,w-36,20).tooltip(Tooltip.create(text("all.tooltip"))).build());
         // Vanilla fluids can be excluded even when the optional third-party spills are off.
         addRenderableWidget(Button.builder(Component.literal("…"),b->
-            minecraft.setScreen(new SpillFilterScreen(this,blocked,ids->blocked=ids)))
+            minecraft.gui.setScreen(new SpillFilterScreen(this,blocked,ids->blocked=ids)))
             .bounds(x+w-24,y,24,20).tooltip(Tooltip.create(text("manage",blocked.size()))).build());
         for(int i=0;i<FIELDS.length;i++){
             int index=i;
             var box=new EditBox(font,x+w-60,y+25+i*22,44,18,text(FIELDS[i]));
             // Use a filter rather than truncating pasted numbers such as 1000 to 100.
-            box.setFilter(CauldronRules::editable);
+
             box.setValue(draft[i]);
             if(i==2)box.setHint(text("fixed").withColor(0x91a6b5));
             box.setTooltip(Tooltip.create(text(FIELDS[i]+".tooltip")));
@@ -95,19 +95,20 @@ public final class CauldronOptions extends Screen {
             .bounds(x+w-part,y+156,part,20).build());
         validateDraft();
     }
-    @Override public void render(GuiGraphics g,int mx,int my,float partial){
-        super.render(g,mx,my,partial);
-        g.drawCenteredString(font,title,width/2,y-17,0xffffff);
+    @Override public void extractRenderState(GuiGraphicsExtractor g){
+        int mx=g.mouseX(),my=g.mouseY();
+        super.extractRenderState(g);
+        g.centeredText(font,title,width/2,y-17,0xffffff);
         int color=0xffffff;
         for(int i=0;i<FIELDS.length;i++){
             int top=y+25+i*22;
-            g.drawString(font,text(FIELDS[i]),x+10,top+5,color);
-            g.drawString(font,"%",x+w-12,top+5,color);
+            g.text(font,text(FIELDS[i]),x+10,top+5,color);
+            g.text(font,"%",x+w-12,top+5,color);
             if(mx>=x+8&&mx<x+w-62&&my>=top&&my<top+18)
-                setTooltipForNextRenderPass(text(FIELDS[i]+".tooltip"));
+                g.setTooltipForNextFrame(text(FIELDS[i]+".tooltip"),mx,my);
         }
         boolean invalid=!done.active;
-        g.drawCenteredString(font,text(invalid?"range":"restart"),width/2,y+141,invalid?0xff7777:0xffcc76);
+        g.centeredText(font,text(invalid?"range":"restart"),width/2,y+141,invalid?0xff7777:0xffcc76);
     }
-    @Override public void onClose(){minecraft.setScreen(parent);}
+    @Override public void onClose(){minecraft.gui.setScreen(parent);}
 }

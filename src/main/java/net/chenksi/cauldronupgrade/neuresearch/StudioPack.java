@@ -6,7 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.regex.Pattern;
 import com.google.gson.*;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.storage.LevelResource;
 import net.neoforged.fml.loading.FMLEnvironment;
@@ -36,7 +36,7 @@ final class StudioPack {
         }
         return null;
     }
-    static Path projectResources(){return projectResources(FMLPaths.GAMEDIR.get(),FMLEnvironment.production);}
+    static Path projectResources(){return projectResources(FMLPaths.GAMEDIR.get(),FMLEnvironment.isProduction());}
     static StudioPack open(MinecraftServer server)throws IOException{
         Path resources=projectResources();
         return resources==null?new StudioPack(server.getWorldPath(LevelResource.DATAPACK_DIR).resolve(NAME))
@@ -74,9 +74,9 @@ final class StudioPack {
         if(!name.matches("[a-z0-9_-][a-z0-9_.-]*")||name.endsWith(".")||name.matches("(con|prn|aux|nul|com[1-9]|lpt[1-9])([.].*)?"))
             throw new IllegalArgumentException("Unsafe resource path");
     }
-    static ResourceLocation id(String key){
+    static Identifier id(String key){
         if(key==null||key.length()>220||!key.startsWith("b:"))throw new IllegalArgumentException();
-        var id=ResourceLocation.parse(key.substring(2));
+        var id=Identifier.parse(key.substring(2));
         if(!id.toString().equals(key.substring(2)))throw new IllegalArgumentException();
         segment(id.getNamespace());
         for(String part:id.getPath().split("/",-1))segment(part);
@@ -114,7 +114,7 @@ final class StudioPack {
     }
     static JsonObject header(List<Map<String,String>> filters){
         var header=new JsonObject();
-        header.add("pack",GSON.toJsonTree(Map.of("pack_format",48,"description","Cauldron Upgrade • Recipes")));
+        header.add("pack",GSON.toJsonTree(Map.of("min_format",129,"max_format",129,"description","Cauldron Upgrade • Recipes")));
         header.add("filter",GSON.toJsonTree(Map.of("block",filters)));
         return header;
     }

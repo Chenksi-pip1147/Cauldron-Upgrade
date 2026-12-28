@@ -24,15 +24,15 @@ public final class BrewEditor {
     @SubscribeEvent public static void register(RegisterEvent e){
         e.register(Registries.MENU,net.chenksi.cauldronupgrade.CauldronUpgrade.id("potion_recipe_editor"),()->menu=new MenuType<>(BrewMenu::new,FeatureFlags.DEFAULT_FLAGS));
     }
-    public static InteractionResultHolder<ItemStack> open(Level level,Player player,InteractionHand hand){
+    public static InteractionResult open(Level level,Player player,InteractionHand hand){
         ItemStack held=player.getItemInHand(hand);
-        if(player.isSpectator()||!held(held))return InteractionResultHolder.fail(held);
-        if(!Studio.canUse(player))return InteractionResultHolder.fail(held);
+        if(player.isSpectator()||!held(held))return InteractionResult.FAIL;
+        if(!Studio.canUse(player))return InteractionResult.FAIL;
         if(player instanceof ServerPlayer p&&p.containerMenu==p.inventoryMenu){
             p.openMenu(new SimpleMenuProvider((i,inv,user)->new BrewMenu(i,inv),held.getHoverName()))
                 .ifPresent(i->respond(p,i,null));
         }
-        return InteractionResultHolder.sidedSuccess(held,level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
     static void receive(ServerPlayer p,BrewMenu m,EditorNetwork.Frame frame){
         if(m.containerId!=frame.menu()||!m.stillValid(p))return;

@@ -1,8 +1,6 @@
 {
   "values": [
     "cauldron_upgrade:potion",
-    "cauldron_upgrade:flowing_potion",
-    "cauldron_upgrade:dyed_water",
-    "cauldron_upgrade:flowing_dyed_water"
+    "cauldron_upgrade:dyed_water"
   ]
 }

@@ -5,7 +5,7 @@ import net.minecraft.core.*;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.*;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
@@ -32,10 +32,10 @@ public final class Vessel extends BlockEntity {
     public int progress(){return progress;}
     // Client animation hint only. No persistence, no strong references to the world/player.
     private static final Map<Player,BlockPos> stirringAt=new WeakHashMap<>();
-    void remember(Player p){if(level!=null&&level.isClientSide)stirringAt.put(p,worldPosition);}
+    void remember(Player p){if(level!=null&&level.isClientSide())stirringAt.put(p,worldPosition);}
     public UUID stirrer(){return owner;}
     public static Vessel stirring(Player p){
-        if(!p.level().isClientSide||!p.isUsingItem()||!p.getUseItem().is(Kettles.rod))return null;
+        if(!p.level().isClientSide()||!p.isUsingItem()||!p.getUseItem().is(Kettles.rod))return null;
         BlockPos pos=stirringAt.get(p);
         if(pos!=null&&p.level().getBlockEntity(pos) instanceof Vessel v&&v.brewing()
             &&p.getUUID().equals(v.owner))return v;
@@ -59,10 +59,10 @@ public final class Vessel extends BlockEntity {
     }
     Brew find(){
         var order=new Brew.Order(steps);
-        return level.getRecipeManager().getAllRecipesFor(Brew.TYPE).stream()
+        return Brew.all(level).stream()
             .filter(h->h.value().matches(order,level))
             .sorted(Comparator.<net.minecraft.world.item.crafting.RecipeHolder<Brew>>comparingInt(h->h.value().specificity())
-                .reversed().thenComparing(h->h.id())).map(h->h.value()).findFirst().orElse(null);
+                .reversed().thenComparing(h->h.id().identifier())).map(h->h.value()).findFirst().orElse(null);
     }
     void reset(){owner=null;progress=0;active=null;}
     void stop(){if(owner!=null){reset();sync();}}
@@ -77,48 +77,34 @@ public final class Vessel extends BlockEntity {
                 ||level.getGameTime()-lastStir>1||Rod.target(p)!=this)stop();
         }
     }
-    @Override protected void saveAdditional(CompoundTag n,HolderLookup.Provider r){
-        super.saveAdditional(n,r);
+    @Override protected void saveAdditional(net.minecraft.world.level.storage.ValueOutput n){
+        super.saveAdditional(n);
         n.putInt("Units",units);
         n.putInt("Tint",color);
-        if(liquid!=null)n.put("Liquid",liquid.bucket().save(r));
+        if(liquid!=null)n.store("Liquid",ItemStack.CODEC,liquid.bucket());
         if(brewing()){
-            ListTag items=new ListTag();
-            for(ItemStack item:steps)items.add(item.save(r));
-            n.put("Steps",items);
+            n.store("Steps",ItemStack.CODEC.listOf(),steps);
         }
     }
-    @Override protected void loadAdditional(CompoundTag n,HolderLookup.Provider r){
-        super.loadAdditional(n,r);
+    @Override protected void loadAdditional(net.minecraft.world.level.storage.ValueInput n){
+        super.loadAdditional(n);
         reset();
-        progress=n.getInt("Stir");
-        if(n.hasUUID("Stirrer")){
-            owner=n.getUUID("Stirrer");
-            if(level!=null&&level.isClientSide){
-                Player p=level.getPlayerByUUID(owner);
-                if(p!=null)remember(p);
-            }
+        progress=n.getIntOr("Stir",0);
+        owner=n.read("Stirrer",UUIDUtil.CODEC).orElse(null);
+        if(owner!=null&&level!=null&&level.isClientSide()){
+            Player player=level.getPlayerByUUID(owner);
+            if(player!=null)remember(player);
         }
-        units=Math.clamp(n.getInt("Units"),0,FULL);
-        color=n.getInt("Tint");
-        liquid=n.contains("Liquid")?Mixture.read(ItemStack.parseOptional(r,n.getCompound("Liquid"))):null;
+        units=Math.clamp(n.getIntOr("Units",0),0,FULL);
+        color=n.getIntOr("Tint",0);
+        liquid=n.read("Liquid",ItemStack.CODEC).map(Mixture::read).orElse(null);
         steps.clear();
-        // Older saves contain a list of IDs, with no component data.
-        if(n.get("Steps") instanceof ListTag stored)for(Tag item:stored){
-            ItemStack stack;
-            if(item instanceof CompoundTag compound)stack=ItemStack.parseOptional(r,compound);
-            else{
-                var key=ResourceLocation.tryParse(item.getAsString());
-                stack=key==null?ItemStack.EMPTY:new ItemStack(BuiltInRegistries.ITEM.get(key));
-            }
-            if(stack.isEmpty()){steps.clear();units=0;break;}
-            steps.add(stack.copyWithCount(1));
-        }
+        for(var item:n.read("Steps",ItemStack.CODEC.listOf()).orElse(List.of()))steps.add(item.copyWithCount(1));
     }
-    @Override public CompoundTag getUpdateTag(HolderLookup.Provider r){
+    @Override public CompoundTag getUpdateTag(net.minecraft.core.HolderGetter.Provider r){
         var n=saveWithoutMetadata(r);
         n.putInt("Stir",progress);
-        if(owner!=null)n.putUUID("Stirrer",owner);
+        if(owner!=null)n.store("Stirrer",UUIDUtil.CODEC,owner);
         return n;
     }
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket(){return ClientboundBlockEntityDataPacket.create(this);}

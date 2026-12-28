@@ -10,9 +10,9 @@ import mezz.jei.api.registration.*;
 import net.chenksi.cauldronupgrade.neucauldron.*;
 import net.minecraft.world.item.Items;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 @JeiPlugin
@@ -20,7 +20,7 @@ public final class BrewingJei implements IModPlugin {
     private record Page(Brew brew,int first){}
     private static final int COUNT=18;
     private static final RecipeType<Page> TYPE=RecipeType.create("cauldron_upgrade","cauldron_brewing",Page.class);
-    @Override public ResourceLocation getPluginUid(){return ResourceLocation.parse("cauldron_upgrade:brewing_plugin");}
+    @Override public Identifier getPluginUid(){return Identifier.parse("cauldron_upgrade:brewing_plugin");}
     @Override public void registerCategories(IRecipeCategoryRegistration r){
         r.addRecipeCategories(new Category(r.getJeiHelpers().getGuiHelper().createDrawableItemStack(new ItemStack(Items.CAULDRON))));
     }
@@ -31,7 +31,7 @@ public final class BrewingJei implements IModPlugin {
         var level=Minecraft.getInstance().level;
         if(level==null)return java.util.List.of();
         var pages=new java.util.LinkedHashSet<Page>();
-        for(var h:level.getRecipeManager().getAllRecipesFor(Brew.TYPE))
+        for(var h:Brew.all(level))
             for(int i=0;i<h.value().inputs().size();i+=COUNT)pages.add(new Page(h.value(),i));
         return java.util.List.copyOf(pages);
     }
@@ -76,18 +76,18 @@ public final class BrewingJei implements IModPlugin {
             for(int i=0;i<COUNT&&i+page.first<items.size();i++)
                 b.addInputSlot(5+i%6*28,22+i/6*26).addItemStack(items.get(page.first+i).example()).setStandardSlotBackground();
             b.addInputSlot(4,107).addItemStack(new ItemStack(Items.WATER_BUCKET)).setStandardSlotBackground();
-            b.addSlot(RecipeIngredientRole.CATALYST,34,107).addItemStack(new ItemStack(Kettles.rod)).setStandardSlotBackground();
+            b.addSlot(RecipeIngredientRole.CRAFTING_STATION,34,107).addItemStack(new ItemStack(Kettles.rod)).setStandardSlotBackground();
             if(recipe.powder()>0)b.addInputSlot(57,107).addItemStack(new ItemStack(Items.BLAZE_POWDER,recipe.powder())).setStandardSlotBackground();
             b.addOutputSlot(123,107).addItemStack(Mixture.potion(recipe.result().potion())).setStandardSlotBackground();
             b.addOutputSlot(146,107).addItemStack(Mixture.brew(recipe.result().potion()).bucket()).setStandardSlotBackground();
         }
-        public void draw(Page page,IRecipeSlotsView slots,GuiGraphics g,double x,double y){
+        public void draw(Page page,IRecipeSlotsView slots,GuiGraphicsExtractor g,double x,double y){
             var font=Minecraft.getInstance().font;
-            g.drawString(font,Component.translatable("cauldron_upgrade.kettle.order"),2,1,0x474047,false);
+            g.text(font,Component.translatable("cauldron_upgrade.kettle.order"),2,1,0x474047,false);
             for(int i=0;i<COUNT&&i+page.first<page.brew.inputs().size();i++)
-                g.drawString(font,""+(i+1+page.first),6+i%6*28,12+i/6*26,0x74532b,false);
-            g.drawString(font,"+",23,111,0x444444,false);
-            g.drawString(font,"5 s →",82,111,0x444444,false);
+                g.text(font,""+(i+1+page.first),6+i%6*28,12+i/6*26,0x74532b,false);
+            g.text(font,"+",23,111,0x444444,false);
+            g.text(font,"5 s →",82,111,0x444444,false);
             g.fill(2,96,166,97,0x88696059);
         }
     }

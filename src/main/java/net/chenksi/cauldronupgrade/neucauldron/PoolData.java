@@ -28,17 +28,17 @@ public final class PoolData extends BlockEntity {
         setChanged();
         if(level!=null)level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),3);
     }
-    @Override protected void saveAdditional(CompoundTag tag,HolderLookup.Provider r){
-        super.saveAdditional(tag,r);
+    @Override protected void saveAdditional(net.minecraft.world.level.storage.ValueOutput tag){
+        super.saveAdditional(tag);
         tag.putInt("Taken",taken);
-        if(mix!=null)tag.put("Liquid",mix.bucket().save(r));
+        if(mix!=null)tag.store("Liquid",ItemStack.CODEC,mix.bucket());
     }
-    @Override protected void loadAdditional(CompoundTag tag,HolderLookup.Provider r){
-        super.loadAdditional(tag,r);
-        taken=tag.getInt("Taken");
-        mix=tag.contains("Liquid")?Mixture.read(ItemStack.parseOptional(r,tag.getCompound("Liquid"))):null;
-        if(level!=null&&level.isClientSide)level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),8);
+    @Override protected void loadAdditional(net.minecraft.world.level.storage.ValueInput tag){
+        super.loadAdditional(tag);
+        taken=tag.getIntOr("Taken",0);
+        mix=tag.read("Liquid",ItemStack.CODEC).map(Mixture::read).orElse(null);
+        if(level!=null&&level.isClientSide())level.sendBlockUpdated(worldPosition,getBlockState(),getBlockState(),8);
     }
-    @Override public CompoundTag getUpdateTag(HolderLookup.Provider r){return saveWithoutMetadata(r);}
+    @Override public CompoundTag getUpdateTag(net.minecraft.core.HolderGetter.Provider r){return saveWithoutMetadata(r);}
     @Override public ClientboundBlockEntityDataPacket getUpdatePacket(){return ClientboundBlockEntityDataPacket.create(this);}
 }

@@ -4,26 +4,26 @@ import java.io.*;
 import java.nio.file.Path;
 import java.util.*;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.*;
 import net.minecraft.server.packs.repository.*;
 import net.minecraft.server.packs.resources.IoSupplier;
 
 /** Overlay the editor index on the build output during development reloads. */
-final class StudioSource extends AbstractPackResources {
+final class StudioSource extends AbstractPackMetadataResources implements PackResources {
     static final String ID="cauldron_upgrade:recipe_sources";
-    private final Map<ResourceLocation,byte[]> files=new TreeMap<>();
+    private final Map<Identifier,byte[]> files=new TreeMap<>();
     private final Set<String> namespaces=new TreeSet<>();
     private final byte[] header;
 
     static Pack create(Path root){
         var location=new PackLocationInfo(ID,Component.literal("Cauldron Upgrade • Development"),PackSource.BUILT_IN,Optional.empty());
         var supplier=new Pack.ResourcesSupplier(){
-            public PackResources openPrimary(PackLocationInfo info){
+            public PackResources openMetadata(PackLocationInfo info){
                 return new StudioSource(info,null);
             }
-            public PackResources openFull(PackLocationInfo info,Pack.Metadata meta){
-                try{return new StudioSource(info,new StudioPack(root,true));}
+            public java.util.stream.Stream<PackResources> openResources(PackLocationInfo info,Pack.Metadata meta){
+                try{return java.util.stream.Stream.of(new StudioSource(info,new StudioPack(root,true)));}
                 catch(IOException ex){throw new UncheckedIOException(ex);}
             }
         };
@@ -48,7 +48,7 @@ final class StudioSource extends AbstractPackResources {
     @Override public IoSupplier<InputStream> getRootResource(String... path){
         return path.length==1&&"pack.mcmeta".equals(path[0])?()->new ByteArrayInputStream(header):null;
     }
-    @Override public IoSupplier<InputStream> getResource(PackType type,ResourceLocation id){
+    @Override public IoSupplier<InputStream> getResource(PackType type,Identifier id){
         var bytes=type==PackType.SERVER_DATA?files.get(id):null;
         return bytes==null?null:()->new ByteArrayInputStream(bytes);
     }

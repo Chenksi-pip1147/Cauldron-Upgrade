@@ -9,7 +9,7 @@ import java.util.*;
 import java.util.function.Predicate;
 import net.chenksi.cauldronupgrade.neucauldron.Brew;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.ResourceManager;
 
@@ -38,13 +38,13 @@ final class BrewStore {
     private final Map<String,JsonObject> documents=new HashMap<>();
     private final TreeMap<String,Entry> original=new TreeMap<>(),rows=new TreeMap<>();
     private final TreeMap<String,String> pending=new TreeMap<>();
-    private final Predicate<ResourceLocation> occupied;
+    private final Predicate<Identifier> occupied;
 
-    static ResourceLocation resource(ResourceLocation id){return id.withPath("recipe/"+id.getPath()+".json");}
+    static Identifier resource(Identifier id){return id.withPath("recipe/"+id.getPath()+".json");}
     static String qualify(String raw){
         String name=raw.strip();
         if(!name.contains(":"))name="cauldron_upgrade:"+name;
-        var id=ResourceLocation.parse(name);
+        var id=Identifier.parse(name);
         if(name.endsWith(":")||name.startsWith(":")||!id.toString().equals(name))throw new IllegalArgumentException();
         if(!id.getPath().startsWith(FOLDER))id=id.withPath(FOLDER+id.getPath());
         return StudioPack.id("b:"+id).toString();
@@ -54,7 +54,7 @@ final class BrewStore {
         var recipe=Brew.SERIALIZER.codec().codec().parse(registries.createSerializationContext(JsonOps.INSTANCE),doc).getOrThrow();
         return new Entry(recipe.inputs().stream().map(rule->new Part(rule.id(),StackRule.json(rule.patch(),registries))).toList(),
             recipe.powder(),recipe.result().effects().stream().map(f->new Effect(
-                f.id().unwrapKey().orElseThrow().location().toString(),f.duration(),f.amplifier())).toList());
+                f.id().unwrapKey().orElseThrow().identifier().toString(),f.duration(),f.amplifier())).toList());
     }
     JsonObject encode(JsonObject before,Entry value){
         var doc=before==null?new JsonObject():before.deepCopy();
@@ -75,7 +75,7 @@ final class BrewStore {
         if(!value.equals(decode(doc)))throw new IllegalArgumentException("Invalid brewing recipe");
         return doc;
     }
-    BrewStore(StudioPack disk,Predicate<ResourceLocation> occupied,HolderLookup.Provider registries){
+    BrewStore(StudioPack disk,Predicate<Identifier> occupied,HolderLookup.Provider registries){
         this.registries=registries;
         this.disk=disk;this.occupied=occupied;
     }
@@ -86,7 +86,7 @@ final class BrewStore {
         disk.observe("b:"+id);
         documents.put(id,doc);original.put(id,entry);rows.put(id,entry);
     }
-    private void read(ResourceManager manager,ResourceLocation id)throws IOException{
+    private void read(ResourceManager manager,Identifier id)throws IOException{
         String key="b:"+id;
         try{
             StudioPack.id(key);
@@ -105,17 +105,17 @@ final class BrewStore {
         }
     }
     private static BrewStore open(ServerPlayer p)throws IOException{
-        var manager=p.server.getResourceManager();
-        var recipes=p.server.getRecipeManager();
-        var disk=StudioPack.open(p.server);
+        var manager=p.level().getServer().getResourceManager();
+        var recipes=p.level().getServer().getRecipeManager();
+        var disk=StudioPack.open(p.level().getServer());
         var store=new BrewStore(disk,
-            id->recipes.byKey(id).isPresent()||manager.getResource(resource(id)).isPresent(),p.registryAccess());
+            id->recipes.byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE,id)).isPresent()||manager.getResource(resource(id)).isPresent(),p.registryAccess());
         store.populate(manager,recipes);return store;
     }
     void populate(ResourceManager manager,net.minecraft.world.item.crafting.RecipeManager recipes)throws IOException{
         // The recipe manager omits conditionally disabled documents. Still offer them for editing.
-        var ids=new TreeSet<ResourceLocation>();
-        for(var h:recipes.getAllRecipesFor(Brew.TYPE))ids.add(h.id());
+        var ids=new TreeSet<Identifier>();
+        for(var h:recipes.recipeMap().byType(Brew.TYPE))ids.add(h.id().identifier());
         for(var file:manager.listResources("recipe/cauldron_brewing",r->r.getPath().endsWith(".json")).keySet()){
             String path=file.getPath();
             ids.add(file.withPath(path.substring("recipe/".length(),path.length()-5)));
@@ -135,7 +135,7 @@ final class BrewStore {
         if(req==null)return snapshot("open");
         if(req.version!=revision)return snapshot("stale");
         String id=req.id,key="b:"+id;
-        ResourceLocation location;
+        Identifier location;
         try{location=StudioPack.id(key);}catch(RuntimeException invalid){return new Reply("bad_id",null);}
         Entry before=original.get(id),old=rows.get(id),next;
         boolean undo="undo".equals(req.op),remove="remove".equals(req.op);

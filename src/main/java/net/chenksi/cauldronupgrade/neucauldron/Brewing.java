@@ -57,8 +57,8 @@ public final class Brewing {
             if(!w.hasChunkAt(p)||!w.isEmptyBlock(p))continue;
             if(spill.payload!=null)Pools.place(w,p,spill.payload);
             else{
-                FluidState source=spill.fluid instanceof FlowingFluid flow?flow.getSource(false):spill.fluid.defaultFluidState();
-                BlockState state=source.getFluidType().getBlockForFluidState(w,p,source);
+                FluidState source=spill.fluid instanceof FlowingFluid flow?flow.getSource():spill.fluid.defaultFluidState();
+                BlockState state=source.createLegacyBlock();
                 if(source.isSource()&&!state.isAir())w.setBlockAndUpdate(p,state);
             }
         }
@@ -82,11 +82,11 @@ public final class Brewing {
             }else{
                 if(!CauldronConfig.allFluids()||!(s.getBlock() instanceof AbstractCauldronBlock)
                     &&!s.is(net.minecraft.tags.BlockTags.CAULDRONS))return;
-                var tank=w.getCapability(net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK,
+                var tank=w.getCapability(net.neoforged.neoforge.capabilities.Capabilities.Fluid.BLOCK,
                     pos,s,s.hasBlockEntity()?w.getBlockEntity(pos):null,null);
-                if(tank==null||tank.getTanks()!=1)return;
-                var f=tank.getFluidInTank(0);
-                if(f.isEmpty()||f.getAmount()!=tank.getTankCapacity(0))return;
+                if(tank==null||tank.size()!=1)return;
+                var f=tank.getResource(0).toStack(tank.getAmountAsInt(0));
+                if(f.isEmpty()||f.getAmount()!=tank.getCapacityAsLong(0,tank.getResource(0)))return;
                 var payload=f.is(Pools.DYE.still)||f.is(Pools.POTION.still)?Mixture.from(f,f.is(Pools.DYE.still)):null;
                 out=new Spill(pos.immutable(),f.getFluid(),payload);
             }
@@ -102,8 +102,8 @@ public final class Brewing {
         w.setBlockAndUpdate(pos,Blocks.CAULDRON.defaultBlockState());
         if(!risk||!w.getBlockState(pos).is(Blocks.CAULDRON))return;
         var rules=CauldronConfig.failures();
-        if(rules.breaksCauldron(w.random::nextInt)&&w.removeBlock(pos,false)&&rules.dropIron()){
-            Block.popResource(w,pos,new ItemStack(Items.IRON_INGOT,1+w.random.nextInt(3)));
+        if(rules.breaksCauldron(w.getRandom()::nextInt)&&w.removeBlock(pos,false)&&rules.dropIron()){
+            Block.popResource(w,pos,new ItemStack(Items.IRON_INGOT,1+w.getRandom().nextInt(3)));
         }
     }
     static int[] survivors(int[] sizes,RandomSource random){
@@ -115,15 +115,15 @@ public final class Brewing {
         if(items.isEmpty())return;
         ItemEntity first=items.getFirst();
         if(items.size()>1||first.getItem().getCount()>1){
-            int[] left=survivors(items.stream().mapToInt(it->it.getItem().getCount()).toArray(),w.random);
+            int[] left=survivors(items.stream().mapToInt(it->it.getItem().getCount()).toArray(),w.getRandom());
             for(int i=0;i<left.length;i++){
                 ItemEntity it=items.get(i);
                 if(left[i]==0){it.discard();continue;}
                 it.setItem(it.getItem().copyWithCount(left[i]));
-                double a=w.random.nextDouble()*2*Math.PI;
+                double a=w.getRandom().nextDouble()*2*Math.PI;
                 it.setPos(p.getX()+.5,p.getY()+1.12,p.getZ()+.5);
                 it.setDeltaMovement(.36*Math.cos(a),.33,.36*Math.sin(a));
-                it.hasImpulse=true;
+                it.syncVelocity=true;
                 it.setDefaultPickUpDelay();
             }
             burst(w,p,true);
@@ -132,8 +132,8 @@ public final class Brewing {
         List<ItemStack> order=new ArrayList<>();
         if(w.getBlockEntity(p) instanceof Vessel v){order.addAll(v.steps);}
         order.add(first.getItem().copyWithCount(1));
-        if(w.getRecipeManager().getAllRecipesFor(Brew.TYPE).stream().noneMatch(h->h.value().prefix(order))){
-            if(CauldronConfig.failures().destroysIngredient(w.random::nextInt)){
+        if(Brew.all(w).stream().noneMatch(h->h.value().prefix(order))){
+            if(CauldronConfig.failures().destroysIngredient(w.getRandom()::nextInt)){
                 first.discard();
                 burst(w,p,true);
             }else first.getPersistentData().putBoolean(IGNORED,true);
@@ -143,7 +143,7 @@ public final class Brewing {
         if(w.getBlockEntity(p) instanceof Vessel v){
             v.reset();v.steps.clear();v.steps.addAll(order);
             v.units=Vessel.FULL;
-            v.color=w.random.nextInt(0x1000000);
+            v.color=w.getRandom().nextInt(0x1000000);
             v.liquid=null;
             first.discard();
             v.sync();

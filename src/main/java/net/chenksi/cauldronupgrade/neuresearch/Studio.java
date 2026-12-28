@@ -15,7 +15,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 @EventBusSubscriber(modid="cauldron_upgrade")
 public final class Studio {
-    static boolean allowed(ServerPlayer p){return p.hasPermissions(2)||p.server.isSingleplayerOwner(p.getGameProfile());}
+    static boolean allowed(ServerPlayer p){return p.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_MODERATOR)||p.level().getServer().isSingleplayerOwner(p.nameAndId());}
     private static final Set<UUID> dev=new HashSet<>();
     private static boolean busy;
     static boolean busy(){return busy;}
@@ -25,10 +25,10 @@ public final class Studio {
     public static boolean canUse(Player player){
         if(player instanceof ServerPlayer p){
             if(developer(p))return true;
-            p.displayClientMessage(label("require_dev").copy().withStyle(net.minecraft.ChatFormatting.RED),true);
+            p.sendOverlayMessage(label("require_dev").copy().withStyle(net.minecraft.ChatFormatting.RED));
             return false;
         }
-        return player.level().isClientSide&&clientEnabled;
+        return player.level().isClientSide()&&clientEnabled;
     }
     private static void accessChanged(ServerPlayer p,boolean on){
         if(!on&&p.containerMenu instanceof BrewMenu)p.closeContainer();
@@ -53,7 +53,7 @@ public final class Studio {
     @SubscribeEvent public static void stop(ServerStoppedEvent e){busy=false;dev.clear();BrewStore.reset();}
     @SubscribeEvent public static void command(RegisterCommandsEvent e){
         e.getDispatcher().register(Commands.literal("srlreload")
-            .requires(s->s.hasPermission(2)||s.getEntity() instanceof ServerPlayer p&&allowed(p))
+            .requires(s->s.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_MODERATOR)||s.getEntity() instanceof ServerPlayer p&&allowed(p))
             .executes(c->reload(c.getSource())));
         e.getDispatcher().register(Commands.literal("srldev").requires(s->s.getEntity() instanceof ServerPlayer p&&allowed(p))
             .executes(c->{
@@ -91,7 +91,7 @@ public final class Studio {
             server.reloadResources(ids).whenCompleteAsync((v,error)->{
                 busy=false;
                 if(error==null){
-                    int count=server.getRecipeManager().getAllRecipesFor(net.chenksi.cauldronupgrade.neucauldron.Brew.TYPE).size();
+                    int count=server.getRecipeManager().recipeMap().byType(net.chenksi.cauldronupgrade.neucauldron.Brew.TYPE).size();
                     source.sendSuccess(()->BrewEditor.msg("loaded",count),true);
                 }else{
                     com.mojang.logging.LogUtils.getLogger().error("Brewing reload failed",error);

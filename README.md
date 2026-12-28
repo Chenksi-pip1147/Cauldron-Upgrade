@@ -6,13 +6,13 @@ Brew potions by stirring ingredients in a cauldron, make tipped arrows, and mix 
 
 **Requirements**
 
-Minecraft Java Edition 1.21.1 · NeoForge 21.1.216 or later in the 21.1 series · Java 21
+Minecraft Java Edition 26.4 · NeoForge 26.4.0.34-beta · Java 25
 
 **Mod ID** `cauldron_upgrade`
 
 ## Installation
 
-Place `CauldronUpgrade-1.21.1-1.0.0.jar` in your Minecraft instance’s `mods` folder. For multiplayer, install the mod on the server and on every client. All core features are enabled on startup.
+Place `CauldronUpgrade-26.4-1.0.0.jar` in your Minecraft instance’s `mods` folder. For multiplayer, install the mod on the server and on every client. All core features are enabled on startup.
 
 Two optional mods add in-game information.
 
@@ -107,7 +107,7 @@ This recipe brews Strength I for 3 minutes.
 
 ## Building from source
 
-Use JDK 21 and run the appropriate command from the standalone project’s root directory.
+Use JDK 25 and run the appropriate command from the standalone project’s root directory.
 
 | Platform | Command |
 | --- | --- |
@@ -119,7 +119,7 @@ The first build downloads Gradle, NeoForge, and the required build dependencies.
 If you already have the Jade and JEI API JARs locally, you can pass their paths to Gradle. Replace the example paths with your own.
 
 ```bat
-gradlew.bat build -PjadeJar="D:/libs/Jade-1.21.1-NeoForge-15.10.6.jar" -PjeiJar="D:/libs/jei-1.21.1-common-api-19.21.0.247.jar"
+gradlew.bat build -PjadeJar="D:/libs/Jade-26.4-NeoForge-26.4.3.jar" -PjeiJar="D:/libs/jei-26.4-neoforge-32.5.0.16.jar"
 ```
 
 Both dependencies are used only at compile time and are excluded from the final JAR.

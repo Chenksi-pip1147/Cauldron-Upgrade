@@ -4,13 +4,13 @@ import java.util.*;
 import net.chenksi.cauldronupgrade.neurecipe.StackRule;
 import java.util.function.*;
 import net.chenksi.cauldronupgrade.client.gui.TitleScroll;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.*;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -35,7 +35,7 @@ final class BrewScreen extends Screen implements MenuAccess<BrewMenu> {
     private String question="",detail="";
     private Runnable confirmed;
     private int x,y,w,h,bottom,top,mx,my,offset,listOffset,draftOffset,editing;
-    private GuiGraphics g;
+    private GuiGraphicsExtractor g;
 
     BrewScreen(BrewMenu menu,Inventory inv,Component title){super(title);this.menu=menu;}
     @Override public BrewMenu getMenu(){return menu;}
@@ -89,12 +89,12 @@ final class BrewScreen extends Screen implements MenuAccess<BrewMenu> {
     }
     private void send(String op,String id,Entry value){
         waiting=true;confirmed=null;layout();
-        EditorNetwork.send(menu.containerId,new Request(snap.version(),op,id,value),f->PacketDistributor.sendToServer(f));
+        EditorNetwork.send(menu.containerId,new Request(snap.version(),op,id,value),f->net.neoforged.neoforge.client.network.ClientPacketDistributor.sendToServer(f));
     }
     private void save(){
         if(items.isEmpty()||effects.isEmpty()||num(fuel)<0||num(fuel)>9){notice=t("required");return;}
         if(existing.isEmpty()){
-            try{send("add",qualify(name),entry());}catch(IllegalArgumentException|net.minecraft.ResourceLocationException e){notice=t("bad_id");}
+            try{send("add",qualify(name),entry());}catch(IllegalArgumentException|net.minecraft.IdentifierException e){notice=t("bad_id");}
         }else send("edit",existing,entry());
     }
     private void edit(String id){
@@ -141,15 +141,15 @@ final class BrewScreen extends Screen implements MenuAccess<BrewMenu> {
     private EditBox field(int xx,int yy,int ww,String label,String value,int length,Consumer<String> change){
         var box=new EditBox(font,xx,yy,ww,17,Component.literal(label));
         box.setHint(Component.literal(label).withColor(0x829aa8));box.setMaxLength(length);
-        if(length<=10)box.setFilter(v->v.matches("[0-9]*"));
+
         box.setValue(value);box.setResponder(v->{notice="";change.accept(v);});
         addRenderableWidget(box);return box;
     }
     private String display(String id,boolean effect){
         return names.computeIfAbsent((effect?"e":"i")+id,key->{
-            var loc=ResourceLocation.parse(id);
+            var loc=Identifier.parse(id);
             if(effect)return BuiltInRegistries.MOB_EFFECT.getOptional(loc).map(v->v.getDisplayName().getString()).orElse(id);
-            return BuiltInRegistries.ITEM.getOptional(loc).map(v->v.getDescription().getString()).orElse(id);
+            return BuiltInRegistries.ITEM.getOptional(loc).map(v->new ItemStack(v).getHoverName().getString()).orElse(id);
         });
     }
     private boolean match(String id,boolean effect,String query){
@@ -217,10 +217,10 @@ final class BrewScreen extends Screen implements MenuAccess<BrewMenu> {
         center(label,xx+3,yy+5,ww-6,color);
     }
     private void icon(String id,boolean effect,int xx,int yy){
-        var loc=ResourceLocation.parse(id);
-        if(!effect)g.renderItem(new ItemStack(BuiltInRegistries.ITEM.get(loc)),xx,yy);
-        else BuiltInRegistries.MOB_EFFECT.getHolder(loc).ifPresent(holder->
-            g.blit(xx,yy,0,16,16,minecraft.getMobEffectTextures().get(holder)));
+        var loc=Identifier.parse(id);
+        if(!effect)g.item(new ItemStack(BuiltInRegistries.ITEM.getValue(loc)),xx,yy);
+        else BuiltInRegistries.MOB_EFFECT.get(loc).ifPresent(holder->
+            g.blitSprite(net.minecraft.client.gui.GuiPipeline.TEXTURED,loc.withPrefix("mob_effect/"),xx,yy,16,16));
     }
     private String describe(Effect e){
         int seconds=e.duration()/20;
@@ -236,7 +236,7 @@ final class BrewScreen extends Screen implements MenuAccess<BrewMenu> {
             Effect e=r.effects().getFirst();
             icon(e.id(),true,x+5,yy+5);
             text(describe(e)+(r.effects().size()>1?"  +"+(r.effects().size()-1):""),x+26,yy+4,size-59,WHITE);
-            g.renderItem(new ItemStack(Items.BLAZE_POWDER),x+size-32,yy+5);
+            g.item(new ItemStack(Items.BLAZE_POWDER),x+size-32,yy+5);
             text(""+r.powder(),x+size-13,yy+9,10,GOLD);
         }else text(t("deleted"),x+7,yy+4,size-12,RED);
         text((state!=null&&r!=null?t(state)+" · ":"")+id,x+(r==null?7:26),yy+15,size-33,state==null?DIM:GOLD);
@@ -268,9 +268,9 @@ final class BrewScreen extends Screen implements MenuAccess<BrewMenu> {
             var ingredient=items.get(i);
             ItemStack sample=rule(ingredient).example();
             label=(ingredient.components().isEmpty()?"":"◆ ")+sample.getHoverName().getString();
-            g.renderItem(sample,x+26,yy+4);
+            g.item(sample,x+26,yy+4);
             if(!ingredient.components().isEmpty()&&mx>=x&&mx<x+size&&my>=yy&&my<yy+24)
-                setTooltipForNextRenderPass(Component.literal(ingredient.components().toString()));
+                g.setTooltipForNextFrame(Component.literal(ingredient.components().toString()),mx,my);
         }
         text(label,x+47,yy+3,size-50,WHITE);
         text(id,x+47,yy+13,size-50,DIM);
@@ -282,7 +282,8 @@ final class BrewScreen extends Screen implements MenuAccess<BrewMenu> {
     private int count(){return draft&&!picker?active().size():filtered.size();}
     private int capacity(){return max(1,(bottom-40-top)/stride());}
     private void tab(boolean effect){effectTab=effect;offset=0;notice="";hits.clear();}
-    @Override public void renderBackground(GuiGraphics gui,int xx,int yy,float dt){
+    @Override public void extractBackground(GuiGraphicsExtractor gui){
+        int xx=gui.mouseX(),yy=gui.mouseY();
         g=gui;mx=xx;my=yy;hits.clear();scroll.begin();
         g.fill(0,0,width,height,0xad07111b);
         panel(x-5,y-4,w+10,h+8,INK,0xffbc985b);
@@ -319,7 +320,7 @@ final class BrewScreen extends Screen implements MenuAccess<BrewMenu> {
         }else{
             text("ID",x,y+28,17,GOLD);
             if(!existing.isEmpty())text(existing,x+18,y+28,w-112,WHITE);
-            g.renderItem(new ItemStack(Items.BLAZE_POWDER),x+w-89,y+24);
+            g.item(new ItemStack(Items.BLAZE_POWDER),x+w-89,y+24);
             center(t("fuel"),x+w-72,y+28,44,GOLD);
             int half=(w-5)/2;
             button(x,y+45,half,t("items",items.size()),effectTab?WHITE:AQUA,()->tab(false));
@@ -345,11 +346,12 @@ final class BrewScreen extends Screen implements MenuAccess<BrewMenu> {
         button(x+115,bar,24,"›",offset+page<n?WHITE:LINE,()->offset+=page);
         text(notice.isEmpty()?hint:notice,x,bottom-15,w,notice.isEmpty()?DIM:GOLD);
     }
-    @Override public boolean mouseClicked(double xx,double yy,int b){
+    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice){
+        double xx=event.x(),yy=event.y();int b=event.button();
         for(var hit:hits)if(xx>=hit.x&&xx<hit.x+hit.w&&yy>=hit.y&&yy<hit.y+hit.h){
             hit.action.accept(b);return true;
         }
-        return super.mouseClicked(xx,yy,b);
+        return super.mouseClicked(event,twice);
     }
     @Override public boolean mouseScrolled(double xx,double yy,double dx,double dy){
         if(confirmed==null&&!waiting&&snap!=null&&dy!=0){
@@ -357,11 +359,12 @@ final class BrewScreen extends Screen implements MenuAccess<BrewMenu> {
         }
         return super.mouseScrolled(xx,yy,dx,dy);
     }
-    @Override public boolean keyPressed(int key,int code,int mods){
+    @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event){
+        int key=event.key(),mods=event.modifiers();
         if(confirmed==null&&draft&&!waiting){
-            if(!picker&&hasControlDown()&&key==GLFW.GLFW_KEY_S){save();return true;}
+            if(!picker&&event.hasControlDown()&&key==GLFW.GLFW_KEY_S){save();return true;}
             if(picker&&key==GLFW.GLFW_KEY_ENTER){insert();return true;}
         }
-        return super.keyPressed(key,code,mods);
+        return super.keyPressed(event);
     }
 }

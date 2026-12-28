@@ -17,15 +17,13 @@ import net.minecraft.world.level.material.PushReaction;
 public final class Basin extends AbstractCauldronBlock implements EntityBlock {
     static final IntegerProperty LEVEL=IntegerProperty.create("level",1,3);
     static final BooleanProperty BREWING=BooleanProperty.create("brewing");
-    static final CauldronInteraction.InteractionMap INTERACTIONS=CauldronInteraction.newInteractionMap("cauldron_upgrade:infusion");
-    private static final MapCodec<Basin> CODEC=simpleCodec(Basin::new);
-    Basin(){this(Properties.ofFullCopy(Blocks.CAULDRON).pushReaction(PushReaction.BLOCK));}
+    static final CauldronInteraction.Dispatcher INTERACTIONS=new CauldronInteraction.Dispatcher();
+    Basin(){this(Properties.ofFullCopy(Blocks.CAULDRON).setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BLOCK,net.chenksi.cauldronupgrade.CauldronUpgrade.id("infusion_cauldron"))).pushReaction(PushReaction.IMMOVEABLE));}
     private Basin(Properties props){super(props,INTERACTIONS);}
-    @Override protected MapCodec<Basin> codec(){return CODEC;}
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block,BlockState> b){b.add(LEVEL,BREWING);}
     @Override public BlockEntity newBlockEntity(BlockPos pos,BlockState state){return new Vessel(pos,state);}
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level,BlockState state,BlockEntityType<T> type){
-        return level.isClientSide?null:(world,pos,s,t)->((Vessel)t).tick();
+        return level.isClientSide()?null:(world,pos,s,t)->((Vessel)t).tick();
     }
     @Override public void animateTick(BlockState s,Level level,BlockPos p,net.minecraft.util.RandomSource rng){
         if(level.getBlockEntity(p) instanceof Vessel v&&v.units()>0
@@ -38,7 +36,7 @@ public final class Basin extends AbstractCauldronBlock implements EntityBlock {
     @Override public Item asItem(){return Items.CAULDRON;}
     @Override public boolean isFull(BlockState state){return state.getValue(LEVEL)==3;}
     @Override protected double getContentHeight(BlockState s){return (6+3*s.getValue(LEVEL))/16.0;}
-    @Override protected int getAnalogOutputSignal(BlockState s,Level w,BlockPos p){return s.getValue(LEVEL);}
+    @Override protected int getAnalogOutputSignal(BlockState s,Level w,BlockPos p,net.minecraft.core.Direction dir){return s.getValue(LEVEL);}
     @Override protected List<ItemStack> getDrops(BlockState state,LootParams.Builder params){
         return state.getValue(BREWING)?List.of():List.of(new ItemStack(Items.CAULDRON));
     }

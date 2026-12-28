@@ -5,13 +5,13 @@ import java.util.*;
 import java.util.function.*;
 import net.chenksi.cauldronupgrade.neurecipe.StackRule;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.*;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.*;
 import org.lwjgl.glfw.GLFW;
 import static java.lang.Math.*;
@@ -32,7 +32,7 @@ final class StackPicker extends Screen {
     private boolean bag,enabled;
     private String query="",selected="",patch="{}",error="";
     private ItemStack preview=ItemStack.EMPTY;
-    private GuiGraphics g;
+    private GuiGraphicsExtractor g;
 
     static String t(String key){return Component.translatable("cauldron_upgrade.stack_picker."+key).getString();}
     static void open(ItemStack sample,DataComponentPatch rule,boolean output,String fixed,IntPredicate available,
@@ -45,7 +45,7 @@ final class StackPicker extends Screen {
             layer.enabled=!rule.isEmpty();
             layer.patch=StackRule.json(rule,mc.player.registryAccess()).toString();
         }
-        mc.pushGuiLayer(layer);
+        mc.gui.pushScreenLayer(layer);
     }
     private StackPicker(boolean output,String fixed,IntPredicate available,BiConsumer<StackRule,Integer> apply){
         super(Component.translatable("cauldron_upgrade.stack_picker.title"));
@@ -55,9 +55,9 @@ final class StackPicker extends Screen {
     @Override protected void init(){
         if(all.isEmpty()){
             for(var id:BuiltInRegistries.ITEM.keySet()){
-                var item=BuiltInRegistries.ITEM.get(id);
+                var item=BuiltInRegistries.ITEM.getValue(id);
                 if(item!=Items.AIR&&(fixed.isEmpty()||fixed.equals(id.toString())))
-                    all.add(new Row(item,id.toString(),item.getDescription().getString()));
+                    all.add(new Row(item,id.toString(),new ItemStack(item).getHoverName().getString()));
             }
             all.sort(Comparator.comparing(Row::id));
         }
@@ -77,7 +77,7 @@ final class StackPicker extends Screen {
         if(enabled){
             int height=min(max(30,min(90,(h-121)/2)),h-(bag?156:130));
             end-=height+6;
-            var json=new MultiLineEditBox(font,x+2,end+4,w-4,height,Component.literal("{}"),Component.literal(t("components")));
+            var json=MultiLineEditBox.builder().setX(x+2).setY(end+4).setPlaceholder(Component.literal("{}")).build(font,w-4,height,Component.literal(t("components")));
             json.setCharacterLimit(StackRule.LIMIT);
             json.setValue(patch);json.setValueListener(v->{patch=v;error="";});
             addRenderableWidget(json);
@@ -122,8 +122,8 @@ final class StackPicker extends Screen {
         g.fill(a,b,a+width,b+height,edge);g.fill(a+1,b+1,a+width-1,b+height-1,color);
     }
     private void line(String s,int a,int b,int width,int color){
-        g.drawString(font,font.plainSubstrByWidth(s,max(0,width)),a,b,color,false);
-        if(font.width(s)>width&&hover(a,b,width,10))setTooltipForNextRenderPass(Component.literal(s));
+        g.text(font,font.plainSubstrByWidth(s,max(0,width)),a,b,color,false);
+        if(font.width(s)>width&&hover(a,b,width,10))g.setTooltipForNextFrame(Component.literal(s),mx,my);
     }
     private boolean hit(int a,int b,int width,int height,boolean selected,Runnable click){
         boolean over=hover(a,b,width,height);
@@ -141,7 +141,7 @@ final class StackPicker extends Screen {
             var row=found.get(offset+n);
             int b=top+n*22;
             hit(x,b,w-9,21,row.id.equals(selected),()->choose(new ItemStack(row.item),-1));
-            g.renderItem(new ItemStack(row.item),x+4,b+2);
+            g.item(new ItemStack(row.item),x+4,b+2);
             line(row.name,x+26,b+6,w/2-29,WHITE);
             line(row.id,x+w/2,b+6,w/2-14,DIM);
         }
@@ -164,13 +164,14 @@ final class StackPicker extends Screen {
             boolean over=hit(a,b,step-1,step-1,source==slot,()->{if(ok)choose(item,slot);});
             if(!item.isEmpty()){
                 int lx=a+(step-16)/2,ly=b+(step-16)/2;
-                g.renderItem(item,lx,ly);g.renderItemDecorations(font,item,lx,ly);
+                g.item(item,lx,ly);g.itemDecorations(font,item,lx,ly);
                 if(!ok)g.fill(a,b,a+step-1,b+step-1,0x9f0b1119);
-                if(over)setTooltipForNextRenderPass(item.getHoverName().copy().append(ok?"":" · "+t("blocked")));
+                if(over)g.setTooltipForNextFrame(item.getHoverName().copy().append(ok?"":" · "+t("blocked")),mx,my);
             }
         }
     }
-    @Override public void renderBackground(GuiGraphics gui,int mouseX,int mouseY,float dt){
+    @Override public void extractBackground(GuiGraphicsExtractor gui){
+        int mouseX=gui.mouseX(),mouseY=gui.mouseY();
         g=gui;mx=mouseX;my=mouseY;hits.clear();
         g.fill(0,0,width,height,0xc5060c10);panel(x-5,y-4,w+10,h+8,INK,0xffb69b67);
         button(x,y,67,t("search"),!bag,()->switchTo(false));
@@ -188,28 +189,30 @@ final class StackPicker extends Screen {
         button(x,below,space,(enabled?"[×] ":"[ ] ")+t(output?"write":"components"),enabled,()->{
             enabled=!enabled;error="";layout();
         });
-        if(!preview.isEmpty())g.renderItem(enabled?preview:new ItemStack(preview.getItem()),x+space+5,below+1);
+        if(!preview.isEmpty())g.item(enabled?preview:new ItemStack(preview.getItem()),x+space+5,below+1);
         line(selected.isBlank()?t("choose"):selected,x+space+25,below+6,w-space-26,GOLD);
         button(x,y+h-22,55,Component.translatable("gui.cancel").getString(),false,this::onClose);
         button(x+w-56,y+h-22,56,Component.translatable("gui.done").getString(),true,this::confirm);
         line(error.isEmpty()?t(enabled?(output?"output":"hint"):"id"):error,x+61,y+h-16,w-122,error.isEmpty()?DIM:0xffff9586);
     }
-    @Override public boolean mouseClicked(double xx,double yy,int b){
+    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice){
+        double xx=event.x(),yy=event.y();int b=event.button();
         if(b==0)for(var hit:hits)if(xx>=hit.x&&xx<hit.x+hit.w&&yy>=hit.y&&yy<hit.y+hit.h){
             hit.click.run();return true;
         }
-        return super.mouseClicked(xx,yy,b);
+        return super.mouseClicked(event,twice);
     }
     @Override public boolean mouseScrolled(double xx,double yy,double dx,double dy){
         if(!bag&&yy>=top&&yy<end&&dy!=0){offset+=dy<0?1:-1;return true;}
         return super.mouseScrolled(xx,yy,dx,dy);
     }
-    @Override public boolean keyPressed(int key,int code,int mods){
+    @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event){
+        int key=event.key(),mods=event.modifiers();
         if((key==GLFW.GLFW_KEY_ENTER||key==GLFW.GLFW_KEY_KP_ENTER)&&!(getFocused() instanceof MultiLineEditBox)){
             if(!bag&&found.size()==1&&selected.isEmpty())choose(new ItemStack(found.getFirst().item),-1);
             else confirm();
             return true;
         }
-        return super.keyPressed(key,code,mods);
+        return super.keyPressed(event);
     }
 }

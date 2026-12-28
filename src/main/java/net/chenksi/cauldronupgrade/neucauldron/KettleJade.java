@@ -1,14 +1,14 @@
 package net.chenksi.cauldronupgrade.neucauldron;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import snownee.jade.api.*;
 import snownee.jade.api.config.IPluginConfig;
 
 @WailaPlugin("cauldron_upgrade")
 public final class KettleJade implements IWailaPlugin,IBlockComponentProvider {
     @Override public void registerClient(IWailaClientRegistration reg){reg.registerBlockComponent(this,Basin.class);}
-    @Override public ResourceLocation getUid(){return ResourceLocation.parse("cauldron_upgrade:cauldron");}
+    @Override public Identifier getUid(){return Identifier.parse("cauldron_upgrade:cauldron");}
     @Override public void appendTooltip(ITooltip tip,BlockAccessor access,IPluginConfig config){
         if(!(access.getBlockEntity() instanceof Vessel v))return;
         if(v.brewing()){

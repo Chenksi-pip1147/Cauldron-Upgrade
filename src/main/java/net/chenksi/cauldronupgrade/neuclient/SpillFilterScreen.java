@@ -3,7 +3,7 @@ package net.chenksi.cauldronupgrade.neuclient;
 import java.util.*;
 import java.util.function.Consumer;
 import net.chenksi.cauldronupgrade.config.CauldronConfig;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.*;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.*;
@@ -55,7 +55,7 @@ final class SpillFilterScreen extends Screen {
         var box=new EditBox(font,x,y,w,20,text("fluid_id"));
         box.setMaxLength(512);
         // Allow partial resource names while typing. Require a registry match before committing.
-        box.setFilter(s->s.matches("[a-z0-9_.-]*(?::[a-z0-9_./-]*)?"));
+
         box.setHint(Component.literal("minecraft:water").withColor(0x8596a8));
         box.setValue(rows.get(index));
         box.moveCursorToStart(false);
@@ -98,16 +98,17 @@ final class SpillFilterScreen extends Screen {
             .bounds(x+w-bw,height-26,bw,20).build());
         validateRows();
     }
-    @Override public void onClose(){minecraft.setScreen(parent);}
-    @Override public void render(GuiGraphics g,int mx,int my,float partial){
-        super.render(g,mx,my,partial);
-        g.drawCenteredString(font,title,width/2,8,0xffffff);
-        g.drawCenteredString(font,text("scope"),width/2,23,0xffdd91);
-        if(errors.isEmpty())g.drawCenteredString(font,text("help"),width/2,height-41,0xbbbbbb);
+    @Override public void onClose(){minecraft.gui.setScreen(parent);}
+    @Override public void extractRenderState(GuiGraphicsExtractor g){
+        int mx=g.mouseX(),my=g.mouseY();
+        super.extractRenderState(g);
+        g.centeredText(font,title,width/2,8,0xffffff);
+        g.centeredText(font,text("scope"),width/2,23,0xffdd91);
+        if(errors.isEmpty())g.centeredText(font,text("help"),width/2,height-41,0xbbbbbb);
         else{
             int firstError=Collections.min(errors);
             String key=duplicate&&CauldronConfig.resolveFluid(rows.get(firstError))!=null?"repeat":"invalid";
-            g.drawCenteredString(font,text(key,firstError+1),width/2,height-41,0xff7777);
+            g.centeredText(font,text(key,firstError+1),width/2,height-41,0xff7777);
         }
     }
 }

@@ -21,8 +21,8 @@ public abstract class RodResultSlot {
     private void cu$refillRod(Player player,ItemStack output,CallbackInfo ci){
         var plan=Rod.Recharge.plan(craftSlots.getItems());
         if(plan==null)return;
-        var level=player.level();
-        var match=level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING,craftSlots.asCraftInput(),level);
+        if(!(player.level() instanceof net.minecraft.server.level.ServerLevel level))return;
+        var match=level.recipeAccess().getRecipeFor(RecipeType.CRAFTING,craftSlots.asCraftInput(),level);
         if(match.isPresent()&&match.get().value() instanceof Rod.Recharge){
             plan.consume(craftSlots::removeItem);
             ci.cancel();

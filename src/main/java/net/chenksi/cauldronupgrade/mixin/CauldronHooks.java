@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.*;
 public abstract class CauldronHooks {
     @Inject(method="useItemOn",at=@At("HEAD"),cancellable=true)
     private void kettle$use(ItemStack held,BlockState state,Level w,BlockPos pos,Player player,InteractionHand hand,
-                             BlockHitResult hit,CallbackInfoReturnable<ItemInteractionResult> ci){
-        if(Interactions.interact(state,w,pos,player,hand))ci.setReturnValue(ItemInteractionResult.sidedSuccess(w.isClientSide));
+                             BlockHitResult hit,CallbackInfoReturnable<InteractionResult> ci){
+        if(Interactions.interact(state,w,pos,player,hand))ci.setReturnValue(InteractionResult.SUCCESS);
     }
 }

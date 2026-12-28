@@ -4,7 +4,7 @@ import java.util.*;
 import net.chenksi.cauldronupgrade.neucauldron.CauldronRules;
 import net.minecraft.world.level.material.*;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -35,7 +35,7 @@ public final class CauldronConfig {
     }
     public static Fluid resolveFluid(Object value){
         if(!(value instanceof String s)||s.indexOf(':')<=0)return null;
-        var id=ResourceLocation.tryParse(s);
+        var id=Identifier.tryParse(s);
         if(id==null||!id.toString().equals(s))return null;
         var fluid=BuiltInRegistries.FLUID.getOptional(id).orElse(null);
         return fluid==Fluids.EMPTY?null:fluid;
@@ -46,7 +46,7 @@ public final class CauldronConfig {
         return List.copyOf(ids);
     }
     private static Fluid source(Fluid fluid){
-        return fluid instanceof FlowingFluid flowing?flowing.getSource():fluid;
+        return fluid;
     }
     public static boolean blocksSpill(Fluid fluid){
         return !noSpill.isEmpty()&&noSpill.contains(source(fluid));

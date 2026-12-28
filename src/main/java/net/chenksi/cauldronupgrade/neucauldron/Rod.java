@@ -18,19 +18,19 @@ import net.minecraft.world.phys.*;
 public final class Rod extends Item {
     static final String KEY="cu_blaze_powder";
     public static final int TIME=100;
-    Rod(){super(new Properties().stacksTo(1));}
+    Rod(){super(new Properties().setId(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM,net.chenksi.cauldronupgrade.CauldronUpgrade.id("brewing_rod"))).stacksTo(1));}
     public static int fuel(ItemStack stack){
-        return Math.clamp(stack.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag().getInt(KEY),0,9);
+        return Math.clamp(stack.getOrDefault(DataComponents.CUSTOM_DATA,CustomData.EMPTY).copyTag().getIntOr(KEY,0),0,9);
     }
     static void set(ItemStack stack,int n){CustomData.update(DataComponents.CUSTOM_DATA,stack,t->t.putInt(KEY,n));}
     @Override public boolean isBarVisible(ItemStack s){return true;}
     @Override public int getBarWidth(ItemStack s){return Math.round(13f*fuel(s)/9);}
     @Override public int getBarColor(ItemStack s){return 0xffaa23;}
-    @Override public void appendHoverText(ItemStack s,TooltipContext ctx,List<Component> tip,TooltipFlag flag){
-        tip.add(Component.translatable("cauldron_upgrade.kettle.fuel",fuel(s)).withColor(0xffbd60));
+    @Override public void appendHoverText(ItemStack s,TooltipContext ctx,net.minecraft.world.item.component.TooltipDisplay display,java.util.function.Consumer<Component> tip,TooltipFlag flag){
+        tip.accept(Component.translatable("cauldron_upgrade.kettle.fuel",fuel(s)).withColor(0xffbd60));
     }
     @Override public int getUseDuration(ItemStack stack,LivingEntity entity){return TIME;}
-    @Override public UseAnim getUseAnimation(ItemStack stack){return UseAnim.NONE;}
+    @Override public ItemUseAnimation getUseAnimation(ItemStack stack){return ItemUseAnimation.NONE;}
     public static Vessel target(Player p){
         if(p.pick(p.blockInteractionRange(),1,false) instanceof BlockHitResult hit&&hit.getType()==HitResult.Type.BLOCK
             &&p.level().getBlockEntity(hit.getBlockPos()) instanceof Vessel v)return v;
@@ -41,7 +41,7 @@ public final class Rod extends Item {
         Player p=ctx.getPlayer();
         if(p==null||!(level.getBlockEntity(ctx.getClickedPos()) instanceof Vessel v)
             ||!v.brewing())return InteractionResult.PASS;
-        if(level.isClientSide){
+        if(level.isClientSide()){
             var recipe=v.find();
             if(recipe==null||fuel(ctx.getItemInHand())<recipe.powder()||v.progress()>0)
                 return InteractionResult.SUCCESS;
@@ -49,7 +49,7 @@ public final class Rod extends Item {
             var recipe=v.find();
             if(recipe==null||fuel(ctx.getItemInHand())<recipe.powder()||v.owner!=null){
                 String key=recipe==null?"incomplete":v.owner!=null?"busy":"low";
-                p.displayClientMessage(Component.translatable("cauldron_upgrade.kettle."+key,recipe==null?0:recipe.powder()),true);
+                p.sendOverlayMessage(Component.translatable("cauldron_upgrade.kettle."+key,recipe==null?0:recipe.powder()));
                 return InteractionResult.FAIL;
             }
             v.active=recipe;
@@ -58,10 +58,10 @@ public final class Rod extends Item {
             v.sync();
         }
         p.startUsingItem(ctx.getHand());
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return InteractionResult.SUCCESS;
     }
     @Override public void onUseTick(Level level,LivingEntity user,ItemStack stack,int remaining){
-        if(level.isClientSide||!(user instanceof Player p))return;
+        if(level.isClientSide()||!(user instanceof Player p))return;
         Vessel v=target(p);
         if(v==null||!p.getUUID().equals(v.owner)||v.active==null||v.find()!=v.active
             ||v.progress!=TIME-remaining||fuel(stack)<v.active.powder()){
@@ -74,7 +74,7 @@ public final class Rod extends Item {
         if(v.progress%2==0)v.sync();
     }
     @Override public ItemStack finishUsingItem(ItemStack stack,Level level,LivingEntity user){
-        if(!level.isClientSide&&user instanceof Player p){
+        if(!level.isClientSide()&&user instanceof Player p){
             Vessel v=target(p);
             if(v!=null&&p.getUUID().equals(v.owner)&&v.progress==TIME&&v.active!=null
                 &&v.find()==v.active&&fuel(stack)>=v.active.powder()){
@@ -85,15 +85,17 @@ public final class Rod extends Item {
         }
         return stack;
     }
-    @Override public void releaseUsing(ItemStack stack,Level level,LivingEntity user,int remaining){
-        if(!level.isClientSide&&user instanceof Player p){
+    @Override public boolean releaseUsing(ItemStack stack,Level level,LivingEntity user,int remaining){
+        if(!level.isClientSide()&&user instanceof Player p){
             var v=target(p);
             if(v!=null&&p.getUUID().equals(v.owner))v.stop();
         }
+        return false;
     }
     public static final class Recharge extends CustomRecipe {
-        static final SimpleCraftingRecipeSerializer<Recharge> SERIALIZER=new SimpleCraftingRecipeSerializer<>(Recharge::new);
-        Recharge(CraftingBookCategory group){super(group);}
+        static final RecipeSerializer<Recharge> SERIALIZER=new RecipeSerializer<>(
+            com.mojang.serialization.MapCodec.unit(Recharge::new),net.minecraft.network.codec.StreamCodec.unit(new Recharge()));
+        Recharge(){}
 
         // Untrimmed menus and trimmed recipe inputs have the same row-major order.
         // Never mutate an input during a recipe lookup or a result preview.
@@ -132,14 +134,13 @@ public final class Rod extends Item {
         @Override public boolean matches(CraftingInput grid,Level level){
             return plan(grid.items())!=null;
         }
-        @Override public ItemStack assemble(CraftingInput grid,HolderLookup.Provider regs){
+        @Override public ItemStack assemble(CraftingInput grid){
             Plan p=plan(grid.items());
             if(p==null)return ItemStack.EMPTY;
             ItemStack rod=grid.getItem(p.rodSlot()).copyWithCount(1);
             set(rod,p.charge());
             return rod;
         }
-        @Override public boolean canCraftInDimensions(int x,int y){return x*y>=2;}
-        @Override public RecipeSerializer<?> getSerializer(){return SERIALIZER;}
+        @Override public RecipeSerializer<Recharge> getSerializer(){return SERIALIZER;}
     }
 }

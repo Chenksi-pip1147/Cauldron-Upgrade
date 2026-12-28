@@ -17,11 +17,10 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 @Mixin(LevelChunk.class)
 public abstract class CauldronRemoval {
-    // Covers registered cauldrons that do not subclass AbstractCauldronBlock as well.
-    @WrapOperation(method="setBlockState",at=@At(value="INVOKE",
-        target="Lnet/minecraft/world/level/block/state/BlockState;onRemove(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)V"))
-    private void kettle$removed(BlockState state,Level w,BlockPos p,BlockState next,boolean moving,Operation<Void> original){
-        if(next.isAir())Brewing.removed(w,p,state,next,moving);
-        original.call(state,w,p,next,moving);
+    @Inject(method="setBlockState",at=@At("HEAD"))
+    private void kettle$removed(BlockPos p,BlockState next,int flags,CallbackInfoReturnable<BlockState> ci){
+        if(!next.isAir())return;
+        var chunk=(LevelChunk)(Object)this;
+        Brewing.removed(chunk.getLevel(),p,chunk.getBlockState(p),next,(flags & net.minecraft.world.level.block.Block.UPDATE_MOVE_BY_PISTON)!=0);
     }
 }

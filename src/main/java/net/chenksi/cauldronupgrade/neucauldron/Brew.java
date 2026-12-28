@@ -49,10 +49,10 @@ public record Brew(List<StackRule> inputs,int powder,Output result) implements R
         public PotionContents potion(){
             var instances=effects.stream().map(Effect::instance).toList();
             // Use the base potion when identical, so vanilla arrows have the correct duration and stack.
-            for(var holder:BuiltInRegistries.POTION.holders().toList()){
+            for(var holder:BuiltInRegistries.POTION.listElements().toList()){
                 if(instances.equals(holder.value().getEffects()))return new PotionContents(holder);
             }
-            return new PotionContents(Optional.empty(),Optional.empty(),instances);
+            return new PotionContents(Optional.empty(),Optional.empty(),instances,Optional.empty());
         }
     }
     public static final RecipeType<Brew> TYPE=new RecipeType<>(){
@@ -65,10 +65,9 @@ public record Brew(List<StackRule> inputs,int powder,Output result) implements R
         Codec.intRange(0,9).fieldOf("blaze_powder").forGetter(Brew::powder),
         Output.CODEC.fieldOf("result").forGetter(Brew::result)
     ).apply(b,Brew::new));
-    public static final RecipeSerializer<Brew> SERIALIZER=new RecipeSerializer<>(){
-        public MapCodec<Brew> codec(){return JSON;}
-        public StreamCodec<RegistryFriendlyByteBuf,Brew> streamCodec(){return ByteBufCodecs.fromCodecWithRegistries(JSON.codec());}
-    };
+    public static final RecipeSerializer<Brew> SERIALIZER=new RecipeSerializer<>(JSON,ByteBufCodecs.fromCodecWithRegistries(JSON.codec()));
+    public String group(){return "";}
+    public boolean showNotification(){return false;}
     public int specificity(){return inputs.stream().mapToInt(i->StackRule.specificity(i.patch())).sum();}
     public boolean prefix(List<ItemStack> in){
         if(in.size()>inputs.size())return false;
@@ -76,10 +75,16 @@ public record Brew(List<StackRule> inputs,int powder,Output result) implements R
         return true;
     }
     public boolean matches(Order in,Level level){return inputs.size()==in.size()&&prefix(in.stacks());}
-    public ItemStack assemble(Order in,HolderLookup.Provider regs){return getResultItem(regs);}
+    public ItemStack assemble(Order in){return Mixture.potion(result.potion());}
     public ItemStack getResultItem(HolderLookup.Provider regs){return Mixture.potion(result.potion());}
-    public boolean canCraftInDimensions(int width,int height){return false;}
+    public PlacementInfo placementInfo(){return PlacementInfo.NOT_PLACEABLE;}
+    public RecipeBookCategory recipeBookCategory(){return RecipeBookCategories.CRAFTING_MISC;}
+    public static volatile Collection<RecipeHolder<Brew>> synced=List.of();
+    public static Collection<RecipeHolder<Brew>> all(Level level){
+        if(level instanceof net.minecraft.server.level.ServerLevel server)return server.recipeAccess().recipeMap().byType(TYPE);
+        return synced;
+    }
     public boolean isSpecial(){return true;}
-    public RecipeType<?> getType(){return TYPE;}
-    public RecipeSerializer<?> getSerializer(){return SERIALIZER;}
+    public RecipeType<Brew> getType(){return TYPE;}
+    public RecipeSerializer<Brew> getSerializer(){return SERIALIZER;}
 }

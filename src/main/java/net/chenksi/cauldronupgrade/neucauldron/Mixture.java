@@ -12,9 +12,9 @@ import net.neoforged.neoforge.fluids.FluidStack;
 /** Container-independent liquid. Color is meaningful only for dyed water. */
 public record Mixture(PotionContents contents,int dye) {
     public static Mixture dyed(int color){return new Mixture(null,color&0xffffff);}
-    public static Mixture brew(PotionContents p){return new Mixture(new PotionContents(p.potion(),Optional.empty(),p.customEffects()),0);}
+    public static Mixture brew(PotionContents p){return new Mixture(new PotionContents(p.potion(),Optional.empty(),p.customEffects(),Optional.empty()),0);}
     public boolean dyed(){return contents==null;}
-    public int rgb(){return dyed()?dye:PotionContents.getColor(contents.getAllEffects())&0xffffff;}
+    public int rgb(){return dyed()?dye:contents.getColor()&0xffffff;}
     public Component hex(){
         return Component.literal(String.format(Locale.ROOT,"#%06X",rgb())).withColor(rgb());
     }
@@ -22,8 +22,8 @@ public record Mixture(PotionContents contents,int dye) {
         if(dyed())return hex();
         var effects=contents.getAllEffects().iterator();
         if(!effects.hasNext()){
-            return Component.translatable(contents.potion().isPresent()?
-                Potion.getName(contents.potion(),"item.minecraft.potion.effect."):"cauldron_upgrade.kettle.potion");
+            return contents.potion().isPresent()?
+                contents.getName("item.minecraft.potion.effect."):Component.translatable("cauldron_upgrade.kettle.potion");
         }
         var only=effects.next();
         return effects.hasNext()?Component.translatable("cauldron_upgrade.kettle.potion"):
@@ -61,8 +61,8 @@ public record Mixture(PotionContents contents,int dye) {
     public ItemStack bottle(){
         ItemStack s=new ItemStack(Items.POTION);
         if(dyed()){
-            s.set(DataComponents.DYED_COLOR,new DyedItemColor(dye,false));
-            s.set(DataComponents.POTION_CONTENTS,new PotionContents(Optional.of(Potions.WATER),Optional.of(dye),List.of()));
+            s.set(DataComponents.DYED_COLOR,new DyedItemColor(dye));
+            s.set(DataComponents.POTION_CONTENTS,new PotionContents(Optional.of(Potions.WATER),Optional.of(dye),List.of(),Optional.empty()));
         }else{
             s.set(DataComponents.POTION_CONTENTS,contents);
             // ITEM_NAME does not override PotionItem.getName on all clients.
@@ -72,18 +72,18 @@ public record Mixture(PotionContents contents,int dye) {
     }
     public ItemStack bucket(){
         ItemStack s=new ItemStack(dyed()?Items.WATER_BUCKET:Kettles.bucket);
-        if(dyed())s.set(DataComponents.DYED_COLOR,new DyedItemColor(dye,false));
+        if(dyed())s.set(DataComponents.DYED_COLOR,new DyedItemColor(dye));
         else s.set(DataComponents.POTION_CONTENTS,contents);
         return s;
     }
     public FluidStack fluid(){
         FluidStack f=new FluidStack((dyed()?Pools.DYE:Pools.POTION).still,1000);
-        if(dyed())f.set(DataComponents.DYED_COLOR,new DyedItemColor(dye,false));
+        if(dyed())f.set(DataComponents.DYED_COLOR,new DyedItemColor(dye));
         else f.set(DataComponents.POTION_CONTENTS,contents);
         return f;
     }
     public static Mixture from(FluidStack s,boolean dye){
-        return dye?dyed(s.getOrDefault(DataComponents.DYED_COLOR,new DyedItemColor(0x3f76e4,false)).rgb()):
+        return dye?dyed(s.getOrDefault(DataComponents.DYED_COLOR,new DyedItemColor(0x3f76e4)).rgb()):
             brew(s.getOrDefault(DataComponents.POTION_CONTENTS,PotionContents.EMPTY));
     }
 }

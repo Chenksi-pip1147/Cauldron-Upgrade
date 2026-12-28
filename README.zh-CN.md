@@ -2,11 +2,11 @@
 
 # 炼药锅升级 1.0.0
 
-适用于 Minecraft Java 版 1.21.1、NeoForge 21.1.216 及同分支后续版本、Java 21。模组 ID 为 `cauldron_upgrade`。
+适用于 Minecraft Java 版 26.4、NeoForge 26.4.0.34-beta、Java 25。模组 ID 为 `cauldron_upgrade`。
 
 ## 安装
 
-把 `CauldronUpgrade-1.21.1-1.0.0.jar` 放进当前游戏实例的 `mods` 文件夹。多人游戏需服务端和客户端都安装。启动后所有基础功能立即启用。可选安装 JEI 查看配方，或安装 Jade 查看锅内药水效果、时长和染色水颜色。
+把 `CauldronUpgrade-26.4-1.0.0.jar` 放进当前游戏实例的 `mods` 文件夹。多人游戏需服务端和客户端都安装。启动后所有基础功能立即启用。可选安装 JEI 查看配方，或安装 Jade 查看锅内药水效果、时长和染色水颜色。
 
 ## 快速使用
 
@@ -65,7 +65,7 @@
 
 ## 从源码构建
 
-使用 JDK 21，在独立工程根目录执行 `gradlew.bat build`（Linux 或 macOS 运行 `sh gradlew build`）。首次运行需要下载 Gradle、NeoForge 与编译依赖。产物位于 `build/libs/`。
+使用 JDK 25，在独立工程根目录执行 `gradlew.bat build`（Linux 或 macOS 运行 `sh gradlew build`）。首次运行需要下载 Gradle、NeoForge 与编译依赖。产物位于 `build/libs/`。
 
-如需使用本机已有编译依赖，可运行 `gradlew.bat build -PjadeJar="D:/libs/Jade-1.21.1-NeoForge-15.10.6.jar" -PjeiJar="D:/libs/jei-1.21.1-common-api-19.21.0.247.jar"`，将路径替换为自己的文件路径。这两个依赖均只用于编译，不会打包进成品。
+如需使用本机已有编译依赖，可运行 `gradlew.bat build -PjadeJar="D:/libs/Jade-26.4-NeoForge-26.4.3.jar" -PjeiJar="D:/libs/jei-26.4-neoforge-32.5.0.16.jar"`，将路径替换为自己的文件路径。这两个依赖均只用于编译，不会打包进成品。
 

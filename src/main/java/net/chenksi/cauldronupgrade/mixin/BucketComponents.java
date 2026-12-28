@@ -1,21 +1,20 @@
 package net.chenksi.cauldronupgrade.mixin;
 
-import net.chenksi.cauldronupgrade.neucauldron.*;
-import net.minecraft.world.item.*;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.wrappers.FluidBucketWrapper;
-import org.spongepowered.asm.mixin.*;
+import net.chenksi.cauldronupgrade.neucauldron.Mixture;
+import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.transfer.fluid.*;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(value=FluidBucketWrapper.class,remap=false)
+@Mixin(value=BucketResourceHandler.class,remap=false)
 public abstract class BucketComponents {
-    @Shadow protected ItemStack container;
-    @Inject(method="getFluid",at=@At("HEAD"),cancellable=true)
-    private void kettle$content(CallbackInfoReturnable<FluidStack> ci){
-        if(container.is(Items.WATER_BUCKET)||container.is(Kettles.bucket)){
-            Mixture m=Mixture.read(container);
-            if(m!=null)ci.setReturnValue(m.fluid());
+    @Inject(method="getResourceFrom(Lnet/neoforged/neoforge/transfer/item/ItemResource;I)Lnet/neoforged/neoforge/transfer/fluid/FluidResource;",at=@At("HEAD"),cancellable=true)
+    private void kettle$content(ItemResource item,int index,CallbackInfoReturnable<FluidResource> ci){
+        if(item.is(Items.WATER_BUCKET)){
+            Mixture m=Mixture.read(item.toStack());
+            if(m!=null)ci.setReturnValue(FluidResource.of(m.fluid()));
         }
     }
 }
