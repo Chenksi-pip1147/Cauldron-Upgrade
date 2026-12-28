@@ -63,3 +63,9 @@ renamer.classes(tasks.named('jar', Jar)) {
     archiveClassifier = ''
     mappings renamer.mixin.generatedMappings
 }
+
+tasks.named('renameJar') {
+    javaLauncher.set(javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(17)
+    })
+}
