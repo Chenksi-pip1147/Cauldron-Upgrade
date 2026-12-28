@@ -1,0 +1,114 @@
+name: Publish verified Cauldron Upgrade ports
+on:
+  push:
+    branches: ['1.21.8-NeoForge']
+    paths: ['.github/workflows/publish-ports.yml']
+permissions: {}
+jobs:
+  publish:
+    if: github.repository == 'Chenksi-pip1147/Cauldron-Upgrade' && github.event.before == '3cc8ace7a544d8a9b26ac854ced3333d8da2dffc' && github.run_attempt == 1
+    permissions:
+      actions: read
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Verify immutable builds and publish versioned releases
+        env:
+          GH_REPO: Chenksi-pip1147/Cauldron-Upgrade
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import hashlib, io, json, os, pathlib, subprocess, tomllib, zipfile
+          repo = os.environ["GH_REPO"]
+          def api(path):
+              return subprocess.check_output(["gh", "api", "repos/" + repo + "/" + path])
+          def info(path):
+              return json.loads(api(path))
+          plans = [
+              {
+                  "branch": "1.20.1-Forge",
+                  "sha": "f94a4dd654ec325082bf1bbc7b906d93c78b4cdf",
+                  "tree": "2918e7c5831b16fc436db2f34a51be172828125c",
+                  "ver": "1.20.1",
+                  "tag": "1.20.1-Forge-1.0.0",
+                  "run": 52280029863,
+                  "id": 18044725644,
+                  "digest": "sha256:90db6e29dd3e0512ccfdc0f3bd61a325721810d9c8e49f813b98eb5c02026153"
+              },
+              {
+                  "branch": "26.4-NeoForge",
+                  "sha": "d13eee4c32cfd5f4aad6a75355ae278d59e8d44a",
+                  "tree": "47f65915032fa9577d75572c6d3c4fa595691508",
+                  "ver": "26.4",
+                  "tag": "26.4-NeoForge-1.0.0",
+                  "run": 52276779407,
+                  "id": 18040754046,
+                  "digest": "sha256:1f65b02d4d56ed109d0da992ee186c0180ab70ff66e91a25c435377cfd1db335"
+              },
+              {
+                  "branch": "1.21.8-NeoForge",
+                  "sha": "3cc8ace7a544d8a9b26ac854ced3333d8da2dffc",
+                  "tree": "bee9f2903c19cd7c9c8a655bc7193daa9e487b40",
+                  "ver": "1.21.8",
+                  "tag": "1.21.8-NeoForge-1.0.0",
+                  "run": 52276739788,
+                  "id": 18040783958,
+                  "digest": "sha256:a9c57098ef11b220a4632513f1789a3911c66c621e7c031f498b97e5795ae88b"
+              }
+          ]
+          seen = {x["ref"] for x in info("git/matching-refs/tags/")}
+          for p in plans:
+              tag, sha, version = p["tag"], p["sha"], p["ver"]
+              assert "refs/tags/" + tag not in seen
+              assert info("git/commits/" + sha)["tree"]["sha"] == p["tree"]
+              run = info("actions/runs/" + str(p["run"]))
+              assert run["conclusion"] == "success" and run["head_sha"] == sha and run["head_branch"] == p["branch"]
+              assert run["path"] == ".github/workflows/build.yml" and run["event"] == "push"
+              artifact = "actions/artifacts/" + str(p["id"])
+              assert info(artifact)["workflow_run"]["id"] == run["id"]
+              blob = api(artifact + "/zip")
+              assert "sha256:" + hashlib.sha256(blob).hexdigest() == p["digest"]
+              base = "CauldronUpgrade-" + version + "-1.0.0"
+              jar = pathlib.Path(base + ".jar")
+              with zipfile.ZipFile(io.BytesIO(blob)) as z:
+                  assert z.namelist() == [jar.name]
+                  jar.write_bytes(z.read(jar.name))
+              forge = version == "1.20.1"
+              metadata = "META-INF/" + ("mods.toml" if forge else "neoforge.mods.toml")
+              with zipfile.ZipFile(jar) as z:
+                  assert z.testzip() is None
+                  meta = tomllib.loads(z.read(metadata).decode("ascii"))
+                  assert meta["mods"][0]["version"] == "1.0.0" and meta["mods"][0]["modId"] == "cauldron_upgrade"
+                  assert any(d["modId"] == "minecraft" and d["versionRange"] == "[" + version + "]" for d in meta["dependencies"]["cauldron_upgrade"])
+                  assert "net/chenksi/cauldronupgrade/CauldronUpgrade.class" in z.namelist()
+                  if forge:
+                      assert b"m_" in z.read("net/chenksi/cauldronupgrade/neucauldron/Brewing.class")
+              src = pathlib.Path(base + "-source.zip")
+              files = {"LICENSE","README.md","README.zh-CN.md","build.gradle","cauldron_upgrade.project","gradlew","gradlew.bat","settings.gradle"}
+              if forge:
+                  files.add("gradle.properties")
+              with zipfile.ZipFile(io.BytesIO(api("zipball/" + sha))) as source, zipfile.ZipFile(src,"w",compression=zipfile.ZIP_DEFLATED) as out:
+                  for entry in source.infolist():
+                      path = entry.filename.partition("/")[2]
+                      if entry.is_dir() or not (path in files or path.startswith(("gradle/wrapper/","src/"))):
+                          continue
+                      assert ".." not in pathlib.PurePosixPath(path).parts
+                      target = zipfile.ZipInfo("CauldronUpgrade/" + path,entry.date_time)
+                      target.external_attr = (0o100755 if path == "gradlew" else 0o100644) << 16
+                      out.writestr(target,source.read(entry),compress_type=zipfile.ZIP_DEFLATED)
+              with zipfile.ZipFile(src) as z:
+                  assert z.testzip() is None
+                  for path in files | {"gradle/wrapper/gradle-wrapper.jar","gradle/wrapper/gradle-wrapper.properties","src/main/resources/" + metadata,"src/main/java/net/chenksi/cauldronupgrade/CauldronUpgrade.java"}:
+                      assert z.getinfo("CauldronUpgrade/" + path).file_size > 0
+              print("Verified", tag, sha, jar.stat().st_size, src.stat().st_size, flush=True)
+              p["assets"] = [str(jar),str(src)]
+          for p in plans:
+              tag = p["tag"]
+              target = p["sha"]
+              subprocess.run(["gh","release","create",tag,*p["assets"],"--repo",repo,"--target",target,"--title",tag,"--notes","The first version.\n第一个版本。","--latest=false"],check=True)
+              release = info("releases/tags/" + tag)
+              assert release["name"] == tag and not release["draft"] and not release["prerelease"]
+              assert info("git/ref/tags/" + tag)["object"]["sha"] == target
+              assert {a["name"]:a["digest"] for a in release["assets"]} == {f:"sha256:"+hashlib.sha256(pathlib.Path(f).read_bytes()).hexdigest() for f in p["assets"]}
+              print("Published and verified", release["html_url"],flush=True)
