@@ -1,0 +1,18 @@
+{
+  "type": "cauldron_upgrade:cauldron_brewing",
+  "ingredients": [
+    "minecraft:nether_wart",
+    "minecraft:blaze_powder",
+    "minecraft:blaze_powder",
+    "minecraft:glowstone_dust"
+  ],
+  "blaze_powder": 1,
+  "result": {
+    "effects": [
+      {
+        "id": "minecraft:strength",
+        "duration": 3600
+      }
+    ]
+  }
+}

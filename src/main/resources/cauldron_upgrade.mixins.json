@@ -1,0 +1,24 @@
+{
+  "required": true,
+  "minVersion": "0.8.4",
+  "package": "net.chenksi.cauldronupgrade.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "CauldronHooks",
+    "LiquidBucket",
+    "BucketComponents",
+    "InfusionBottle",
+    "AutomationFill",
+    "AutomationDrain",
+    "CauldronRemoval",
+    "RodResultSlot",
+    "RodCrafter"
+  ],
+  "client": [
+    "StirringHand",
+    "StirringArm"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

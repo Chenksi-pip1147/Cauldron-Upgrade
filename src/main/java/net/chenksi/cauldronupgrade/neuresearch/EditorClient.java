@@ -1,0 +1,34 @@
+package net.chenksi.cauldronupgrade.neuresearch;
+
+import net.minecraft.client.Minecraft;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.*;
+import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
+
+@EventBusSubscriber(modid="cauldron_upgrade",value=Dist.CLIENT)
+public final class EditorClient {
+    public static Runnable brewingChanged=()->{};
+    @SubscribeEvent public static void setup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent e){
+        net.neoforged.fml.ModList.get().getModContainerById("cauldron_upgrade").orElseThrow()
+            .registerExtensionPoint(IConfigScreenFactory.class,(container,parent)->new net.chenksi.cauldronupgrade.neuclient.CauldronOptions(parent));
+    }
+    @SubscribeEvent public static void recipes(RecipesUpdatedEvent e){brewingChanged.run();}
+    @SubscribeEvent public static void screens(RegisterMenuScreensEvent e){
+        e.<BrewMenu,BrewScreen>register(BrewEditor.menu,BrewScreen::new);
+    }
+    @SubscribeEvent public static void logout(ClientPlayerNetworkEvent.LoggingOut e){Studio.clientEnabled=false;}
+    @SubscribeEvent public static void toolTip(net.neoforged.neoforge.event.entity.player.ItemTooltipEvent e){
+        if(!Studio.clientEnabled&&e.getItemStack().getItem() instanceof net.chenksi.cauldronupgrade.neuitem.PotionRecipeEditorItem)
+            e.getToolTip().add(Studio.label("unavailable").copy().withStyle(net.minecraft.ChatFormatting.RED));
+    }
+    static void receive(EditorNetwork.Frame frame){
+        var mc=Minecraft.getInstance();
+        if(mc.screen instanceof StackPicker picker)picker.onClose();
+        if(mc.screen instanceof BrewScreen brew&&brew.getMenu().containerId==frame.menu()){
+            String data=brew.getMenu().inbox.append(frame);
+            if(data!=null)brew.accept(EditorNetwork.JSON.fromJson(data,BrewStore.Reply.class));
+        }
+    }
+}
