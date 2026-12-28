@@ -49,7 +49,7 @@ public final class CauldronOptions extends Screen {
             &&Integer.parseInt(draft[1])>Integer.parseInt(draft[2]);
         for(int i=0;i<fields.length;i++){
             boolean error=i!=2&&draft[i].isEmpty()||inverted&&(i==1||i==2);
-            fields[i].setTextColor(error?0xff7777:0xffffff);
+            fields[i].setTextColor(error?0xffff7777:0xffffffff);
         }
         done.active=values()!=null;
     }
@@ -97,8 +97,8 @@ public final class CauldronOptions extends Screen {
     }
     @Override public void render(GuiGraphics g,int mx,int my,float partial){
         super.render(g,mx,my,partial);
-        g.drawCenteredString(font,title,width/2,y-17,0xffffff);
-        int color=0xffffff;
+        g.drawCenteredString(font,title,width/2,y-17,0xffffffff);
+        int color=0xffffffff;
         for(int i=0;i<FIELDS.length;i++){
             int top=y+25+i*22;
             g.drawString(font,text(FIELDS[i]),x+10,top+5,color);
@@ -107,7 +107,7 @@ public final class CauldronOptions extends Screen {
                 g.setTooltipForNextFrame(text(FIELDS[i]+".tooltip"),mx,my);
         }
         boolean invalid=!done.active;
-        g.drawCenteredString(font,text(invalid?"range":"restart"),width/2,y+141,invalid?0xff7777:0xffcc76);
+        g.drawCenteredString(font,text(invalid?"range":"restart"),width/2,y+141,invalid?0xffff7777:0xffffcc76);
     }
     @Override public void onClose(){minecraft.setScreen(parent);}
 }

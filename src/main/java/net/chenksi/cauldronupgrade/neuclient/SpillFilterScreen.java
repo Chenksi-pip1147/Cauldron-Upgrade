@@ -36,7 +36,7 @@ final class SpillFilterScreen extends Screen {
             if(CauldronConfig.resolveFluid(value)==null)errors.add(i);
             else if(!seen.add(value)){errors.add(i);duplicate=true;}
         }
-        visibleFields.forEach((index,field)->field.setTextColor(errors.contains(index)?0xff7777:0xe0e0e0));
+        visibleFields.forEach((index,field)->field.setTextColor(errors.contains(index)?0xffff7777:0xffe0e0e0));
         done.active=errors.isEmpty();
     }
     private void scroll(int to){
@@ -101,13 +101,13 @@ final class SpillFilterScreen extends Screen {
     @Override public void onClose(){minecraft.setScreen(parent);}
     @Override public void render(GuiGraphics g,int mx,int my,float partial){
         super.render(g,mx,my,partial);
-        g.drawCenteredString(font,title,width/2,8,0xffffff);
-        g.drawCenteredString(font,text("scope"),width/2,23,0xffdd91);
-        if(errors.isEmpty())g.drawCenteredString(font,text("help"),width/2,height-41,0xbbbbbb);
+        g.drawCenteredString(font,title,width/2,8,0xffffffff);
+        g.drawCenteredString(font,text("scope"),width/2,23,0xffffdd91);
+        if(errors.isEmpty())g.drawCenteredString(font,text("help"),width/2,height-41,0xffbbbbbb);
         else{
             int firstError=Collections.min(errors);
             String key=duplicate&&CauldronConfig.resolveFluid(rows.get(firstError))!=null?"repeat":"invalid";
-            g.drawCenteredString(font,text(key,firstError+1),width/2,height-41,0xff7777);
+            g.drawCenteredString(font,text(key,firstError+1),width/2,height-41,0xffff7777);
         }
     }
 }
