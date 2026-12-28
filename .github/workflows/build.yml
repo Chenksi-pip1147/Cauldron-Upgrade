@@ -21,7 +21,15 @@ jobs:
         with:
           distribution: temurin
           cache: gradle
-          java-version: '17'
+          java-version: |
+            8
+            17
+      - name: Cache Forge development dependencies
+        id: mavenizer
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/.gradle/caches/minecraftforge/forgegradle/mavenizer/caches
+          key: forge-mavenizer-1.20.1-47.4.32-v1
       - name: Build and check distributable
         run: |
           ./gradlew --no-daemon --no-scan --max-workers=2 -Dorg.gradle.jvmargs=-Xmx3G build renameJar
@@ -43,8 +51,15 @@ jobs:
                   assert mixins['package'].replace('.', '/') + '/' + mixin + '.class' in z.namelist()
               assert 'data/cauldron_upgrade/recipes/cauldron_brewing/strength.json' in z.namelist()
           PY
+      - name: Retain the Forge development cache for subsequent checks
+        if: steps.mavenizer.outputs.cache-hit != 'true' && github.event_name == 'push'
+        uses: actions/cache/save@v5
+        with:
+          path: ~/.gradle/caches/minecraftforge/forgegradle/mavenizer/caches
+          key: forge-mavenizer-1.20.1-47.4.32-v1
       - name: Check the mod in the loader's data generator
         run: |
+          export JAVA_TOOL_OPTIONS=-Dmixin.env.disableRefMap=true
           xvfb-run -a ./gradlew --no-daemon --no-scan --max-workers=2 -Dorg.gradle.jvmargs=-Xmx3G runData
       - uses: actions/upload-artifact@v4
         with:
