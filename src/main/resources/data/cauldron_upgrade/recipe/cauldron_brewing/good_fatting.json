@@ -1,0 +1,32 @@
+{
+  "type": "cauldron_upgrade:cauldron_brewing",
+  "ingredients": [
+    "minecraft:nether_wart",
+    "minecraft:blaze_powder",
+    "minecraft:nether_wart",
+    "minecraft:sugar",
+    "minecraft:cooked_beef",
+    "minecraft:gold_nugget",
+    "minecraft:fermented_spider_eye"
+  ],
+  "blaze_powder": 1,
+  "result": {
+    "effects": [
+      {
+        "id": "minecraft:glowing",
+        "duration": 3600,
+        "amplifier": 0
+      },
+      {
+        "id": "minecraft:haste",
+        "duration": 3600,
+        "amplifier": 1
+      },
+      {
+        "id": "minecraft:strength",
+        "duration": 3600,
+        "amplifier": 0
+      }
+    ]
+  }
+}
