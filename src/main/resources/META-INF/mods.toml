@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="MIT"
+
+[[mods]]
+modId="cauldron_upgrade"
+version="1.0.0"
+displayName="Cauldron Upgrade"
+authors="Chenksi"
+description='''
+Cauldron Upgrade brings cauldrons to life! Brew custom potions, craft tipped arrows, mix dyes, color leather armor, and collect potion fluids. Includes an in-game recipe editor, configurable mechanics, and JEI and Jade support.
+'''
+
+[[dependencies.cauldron_upgrade]]
+modId="forge"
+mandatory=true
+versionRange="[47.4.32,48)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.cauldron_upgrade]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1]"
+ordering="NONE"
+side="BOTH"

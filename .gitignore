@@ -11,7 +11,9 @@
 .mtj.tmp/
 
 # Package Files #
+!CauldronUpgrade-1.21.1-1.0.0.jar
 *.jar
+!gradle/wrapper/gradle-wrapper.jar
 *.war
 *.nar
 *.ear
@@ -22,3 +24,9 @@
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 replay_pid*
+
+# Local Gradle and NeoForge development files
+.gradle/
+/build/
+/run/
+/runs/

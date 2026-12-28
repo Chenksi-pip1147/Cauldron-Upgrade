@@ -1,0 +1,31 @@
+package net.chenksi.cauldronupgrade.mixin;
+
+import net.chenksi.cauldronupgrade.neucauldron.Rod;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.*;
+import org.spongepowered.asm.mixin.*;
+import org.spongepowered.asm.mixin.injection.*;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.*;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(ResultSlot.class)
+public abstract class RodResultSlot {
+    @Shadow @Final private CraftingContainer craftSlots;
+
+    // After achievements, before vanilla subtracts one from every occupied slot.
+    // Quick-move may already have emptied the output stack.
+    @Inject(method="onTake",at=@At(value="INVOKE",
+        target="Lnet/minecraft/world/inventory/ResultSlot;checkTakeAchievements(Lnet/minecraft/world/item/ItemStack;)V",shift=At.Shift.AFTER),
+        cancellable=true)
+    private void cu$refillRod(Player player,ItemStack output,CallbackInfo ci){
+        var plan=Rod.Recharge.plan(craftSlots.getItems());
+        if(plan==null)return;
+        var level=player.level();
+        var match=level.getRecipeManager().getRecipeFor(RecipeType.CRAFTING,craftSlots,level);
+        if(match.isPresent()&&match.get() instanceof Rod.Recharge){
+            plan.consume(craftSlots::removeItem);
+            ci.cancel();
+        }
+    }
+}

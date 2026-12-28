@@ -1,0 +1,59 @@
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '[7.0,8)'
+    id 'net.minecraftforge.renamer' version '1.1.8+'
+}
+version = '1.0.0'
+group = 'net.chenksi.cauldronupgrade'
+base.archivesName = 'CauldronUpgrade-1.20.1'
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+minecraft {
+    mappings channel: 'official', version: '1.20.1'
+    runs {
+        register('client') {}
+        register('server') { args '--nogui' }
+    }
+}
+repositories {
+    minecraft.mavenizer(it)
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+    maven { url = 'https://api.modrinth.com/maven' }
+}
+dependencies {
+    implementation minecraft.dependency('net.minecraftforge:forge:1.20.1-47.4.32')
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    if (providers.gradleProperty('jeiJar').isPresent()) {
+        compileOnly files(providers.gradleProperty('jeiJar').get())
+    } else {
+        compileOnly 'maven.modrinth:jei:15.75.0.244'
+    }
+    if (providers.gradleProperty('jadeJar').isPresent()) {
+        compileOnly files(providers.gradleProperty('jadeJar').get())
+    } else {
+        compileOnly 'maven.modrinth:jade:11.13.4+forge'
+    }
+}
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+tasks.withType(Jar).configureEach {
+    from('LICENSE')
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+tasks.named('jar', Jar) {
+    manifest.attributes 'MixinConfigs': 'cauldron_upgrade.mixins.json'
+    archiveClassifier = 'unobfuscated'
+}
+renamer.mappings.from minecraft.dependency.toSrgFile
+renamer.enableMixinRefmaps {
+    config "cauldron_upgrade.mixins.json"
+    refMap "cauldron_upgrade.refmap.json"
+}
+renamer.classes(tasks.named('jar', Jar)) {
+    archiveClassifier = ''
+    mappings renamer.mixin.generatedMappings
+}
